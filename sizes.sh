@@ -17,6 +17,7 @@ gcc() {
 
 clang() {
     env clang --target=arm-none-eabi -Weverything \
+        -Wno-declaration-after-statement \
         -Oz $CFLAGS_COMMON "$@"
 }
 
