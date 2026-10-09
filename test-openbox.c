@@ -35,7 +35,7 @@ static void assert_sub(const uint32_t x[8], const uint32_t y[8],
     assert(myc == c);
 }
 
-static void assert_cmov()
+static void assert_cmov(void)
 {
     uint32_t z[8];
     memcpy(z, r, sizeof z);
@@ -72,7 +72,7 @@ static const uint32_t ma64_full[] = {
 
 #define ARRLEN(x)       (sizeof x / sizeof x[0])
 
-static void assert_muladd64()
+static void assert_muladd64(void)
 {
     for (unsigned i = 0; i < ARRLEN(ma64_half); i++)
         for (unsigned j = 0; j < ARRLEN(ma64_half); j++)
@@ -94,7 +94,7 @@ static void assert_muladd64()
                         }
 }
 
-static void assert_madd()
+static void assert_madd(void)
 {
     uint32_t z[8];
 
@@ -111,7 +111,7 @@ static void assert_madd()
     assert(memcmp(z, npnmp, sizeof z) == 0);
 }
 
-static void assert_msub()
+static void assert_msub(void)
 {
     uint32_t z[8];
 
@@ -197,7 +197,7 @@ static void assert_inv(void)
     assert(memcmp(z, zero, sizeof z) == 0);
 }
 
-static void assert_mbytes()
+static void assert_mbytes(void)
 {
     int ret;
     uint32_t z[8];
