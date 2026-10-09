@@ -12,7 +12,7 @@ SRC=p256-m.c
 HDR=p256-m.h
 
 CC=clang
-CFLAGS=--std=c99 -Werror -Weverything -Wno-declaration-after-statement -Os
+CFLAGS=--std=c99 -Werror -Weverything -Wno-declaration-after-statement -Wno-unsafe-buffer-usage -Os
 CFLAGS_SAN=-fsanitize=address -fsanitize=undefined
 
 runtest: $(TESTCLOSED) $(TESTOPEN)
