@@ -133,8 +133,8 @@ static void assert_madd(void)
     mN_add(z, p256_n.m, word, &p256_p);
     assert(memcmp(z, npwmp, sizeof z) == 0);
 
-    /* p <= x + y < 2^256 */
-    mN_add(z, p256_n.m, b128, &p256_p);
+    /* p <= x + y < 2^BITS */
+    mN_add(z, p256_n.m, bmid, &p256_p);
     assert(memcmp(z, npbmp, sizeof z) == 0);
 
     /* x + y >= 2^256 */
