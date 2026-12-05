@@ -1168,9 +1168,10 @@ static void scalar_mult(uint32_t rx[8], uint32_t ry[8],
 {
     /*
      * We use a signed binary ladder, see for example slides 10-14 of
-     * http://ecc2015.math.u-bordeaux1.fr/documents/hamburg.pdf but with
-     * implicit recoding, and a different loop initialisation to avoid feeding
-     * 0 to our addition formulas, as they don't support it.
+     * Mike Hamburg's talk at ECC 2015 (original URL no longer available):
+     * https://web.archive.org/web/20250903022038/http://ecc2015.math.u-bordeaux1.fr/documents/hamburg.pdf
+     * but with implicit recoding, and a different loop initialisation to
+     * avoid feeding 0 to our addition formulas, as they don't support it.
      */
     uint32_t s_odd[8], py_neg[8], py_use[8], rz[8];
 

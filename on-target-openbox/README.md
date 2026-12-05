@@ -8,7 +8,7 @@ First time
 ----------
 
 - Make sure you have the `arm-none-eabi` GCC-based toolchain installed:
-  https://developer.arm.com/tools-and-software/open-source-software/developer-tools/gnu-toolchain/gnu-rm/downloads
+  https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads
 - Install mbed-cli:
   https://os.mbed.com/docs/mbed-os/v6.2/quick-start/build-with-mbed-cli.html
 - Give your user permission to access the serial port associated to your
