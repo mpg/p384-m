@@ -8,3 +8,9 @@ test-data.h
 *.sizes
 *.su
 *.dfinish
+linked.elf
+*.gcda
+*.gcno
+*.info
+cov-closed/
+cov-open/

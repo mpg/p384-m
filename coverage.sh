@@ -10,7 +10,7 @@ set -eu
 make clean
 make CC=gcc CFLAGS='-Werror -Wall -Wextra -O1 -g3 --coverage' test-closedbox test-openbox
 
-LCOV_FLAGS="--directory . --rc lcov_branch_coverage=1 --no-external"
+LCOV_FLAGS="--directory . --rc branch_coverage=1 --no-external"
 
 ./test-closedbox
 lcov $LCOV_FLAGS --exclude $PWD/'test-*.c' --capture --output-file closed.info
