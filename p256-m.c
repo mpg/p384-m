@@ -74,7 +74,7 @@ static void zeroize(void *d, size_t n)
  * in: x in [0, 2^32)
  * out: z = x
  */
-static void u256_set32(uint32_t z[LIMBS], uint32_t x)
+static void uN_set32(uint32_t z[LIMBS], uint32_t x)
 {
     z[0] = x;
     for (unsigned i = 1; i < LIMBS; i++) {
@@ -170,7 +170,7 @@ static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static uint32_t u256_add(uint32_t z[LIMBS],
+static uint32_t uN_add(uint32_t z[LIMBS],
                          const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
@@ -217,7 +217,7 @@ static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static uint32_t u256_sub(uint32_t z[LIMBS],
+static uint32_t uN_sub(uint32_t z[LIMBS],
                          const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
@@ -238,7 +238,7 @@ static uint32_t u256_sub(uint32_t z[LIMBS],
  *
  * Note: as a memory area, z must be either equal to x, or not overlap.
  */
-static void u256_cmov(uint32_t z[LIMBS], const uint32_t x[LIMBS], uint32_t c)
+static void uN_cmov(uint32_t z[LIMBS], const uint32_t x[LIMBS], uint32_t c)
 {
     const uint32_t x_mask = -c;
     for (unsigned i = 0; i < LIMBS; i++) {
@@ -253,7 +253,7 @@ static void u256_cmov(uint32_t z[LIMBS], const uint32_t x[LIMBS], uint32_t c)
  *     y in [0, 2^BITS)
  * ret: 0 if x == y, unspecified non-zero otherwise
  */
-static uint32_t u256_diff(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
+static uint32_t uN_diff(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t diff = 0;
     for (unsigned i = 0; i < LIMBS; i++) {
@@ -268,7 +268,7 @@ static uint32_t u256_diff(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
  * in: x in [0, 2^BITS)
  * ret: 0 if x == 0, unspecified non-zero otherwise
  */
-static uint32_t u256_diff0(const uint32_t x[LIMBS])
+static uint32_t uN_diff0(const uint32_t x[LIMBS])
 {
     uint32_t diff = 0;
     for (unsigned i = 0; i < LIMBS; i++) {
@@ -468,12 +468,12 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
  *
  * This is a helper for Montgomery multiplication.
  */
-static uint32_t u288_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
+static uint32_t uNx_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
                             const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
 
-#define U288_MULADD_STEP(i) \
+#define UNX_MULADD_STEP(i) \
     do { \
         uint64_t prod = u32_muladd64(x, y[i], z[i], carry); \
         z[i] = (uint32_t) prod; \
@@ -484,17 +484,17 @@ static uint32_t u288_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
 #if LIMBS != 8
 #error "unrolled loop needs updating for this number of limbs"
 #endif
-    U288_MULADD_STEP(0);
-    U288_MULADD_STEP(1);
-    U288_MULADD_STEP(2);
-    U288_MULADD_STEP(3);
-    U288_MULADD_STEP(4);
-    U288_MULADD_STEP(5);
-    U288_MULADD_STEP(6);
-    U288_MULADD_STEP(7);
+    UNX_MULADD_STEP(0);
+    UNX_MULADD_STEP(1);
+    UNX_MULADD_STEP(2);
+    UNX_MULADD_STEP(3);
+    UNX_MULADD_STEP(4);
+    UNX_MULADD_STEP(5);
+    UNX_MULADD_STEP(6);
+    UNX_MULADD_STEP(7);
 #else
     for (unsigned i = 0; i < LIMBS; i++) {
-        U288_MULADD_STEP(i);
+        UNX_MULADD_STEP(i);
     }
 #endif
 
@@ -513,7 +513,7 @@ static uint32_t u288_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
  *
  * This is a helper for Montgomery multiplication.
  */
-static void u288_rshift32(uint32_t z[LIMBS_EXT], uint32_t c)
+static void uNx_rshift32(uint32_t z[LIMBS_EXT], uint32_t c)
 {
     for (unsigned i = 0; i < LIMBS; i++) {
         z[i] = z[i + 1];
@@ -527,7 +527,7 @@ static void u288_rshift32(uint32_t z[LIMBS_EXT], uint32_t c)
  * in: p = p0, ..., p(BYTES-1)
  * out: z = p0 * 2^(BITS-8) + p1 * 2^(BITS-16) + ... + p(BYTES-1)
  */
-static void u256_from_bytes(uint32_t z[LIMBS], const uint8_t p[BYTES])
+static void uN_from_bytes(uint32_t z[LIMBS], const uint8_t p[BYTES])
 {
     for (unsigned i = 0; i < LIMBS; i++) {
         unsigned j = 4 * (LIMBS - 1 - i);
@@ -545,7 +545,7 @@ static void u256_from_bytes(uint32_t z[LIMBS], const uint8_t p[BYTES])
  * out: p = p0, ..., p(BYTES-1) such that
  *      z = p0 * 2^(BITS-8) + p1 * 2^(BITS-16) + ... + p(BYTES-1)
  */
-static void u256_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
+static void uN_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
 {
     for (unsigned i = 0; i < LIMBS; i++) {
         unsigned j = 4 * (LIMBS - 1 - i);
@@ -570,8 +570,8 @@ static void u256_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
  * Assumptions on m:
  * - Montgomery operations require that m is odd.
  * - Fermat's little theorem require it to be a prime.
- * - m256_inv() further requires that m % 2^32 >= 2.
- * - m256_inv() also assumes that the value of m is not a secret.
+ * - mN_inv() further requires that m % 2^32 >= 2.
+ * - mN_inv() also assumes that the value of m is not a secret.
  *
  * In practice operations are done modulo the curve's p and n,
  * both of which satisfy those assumptions.
@@ -590,12 +590,12 @@ typedef struct {
     uint32_t R2[LIMBS];
     uint32_t ni;
 }
-m256_mod;
+mN_mod;
 
 /*
  * Data for Montgomery operations modulo the curve's p
  */
-static const m256_mod p256_p = {
+static const mN_mod p256_p = {
     {   /* the curve's p */
         0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00000000,
         0x00000000, 0x00000000, 0x00000001, 0xFFFFFFFF,
@@ -610,7 +610,7 @@ static const m256_mod p256_p = {
 /*
  * Data for Montgomery operations modulo the curve's n
  */
-static const m256_mod p256_n = {
+static const mN_mod p256_n = {
     {   /* the curve's n */
         0xFC632551, 0xF3B9CAC2, 0xA7179E84, 0xBCE6FAAD,
         0xFFFFFFFF, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF,
@@ -626,23 +626,23 @@ static const m256_mod p256_n = {
  * Modular addition
  *
  * in: x, y in [0, m)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: z = (x + y) mod m, in [0, m)
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_add(uint32_t z[LIMBS],
+static void mN_add(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS],
-                     const m256_mod *mod)
+                     const mN_mod *mod)
 {
     uint32_t r[LIMBS];
-    uint32_t carry_add = u256_add(z, x, y);
-    uint32_t carry_sub = u256_sub(r, z, mod->m);
+    uint32_t carry_add = uN_add(z, x, y);
+    uint32_t carry_sub = uN_sub(r, z, mod->m);
     /* Need to subract m if:
      *      x+y >= 2^BITS > m (that is, carry_add == 1)
      *   OR z >= m (that is, carry_sub == 0) */
     uint32_t use_sub = carry_add | (1 - carry_sub);
-    u256_cmov(z, r, use_sub);
+    uN_cmov(z, r, use_sub);
 }
 
 /*
@@ -653,32 +653,32 @@ static void m256_add(uint32_t z[LIMBS],
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_add_p(uint32_t z[LIMBS],
+static void mN_add_p(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    m256_add(z, x, y, &p256_p);
+    mN_add(z, x, y, &p256_p);
 }
 
 /*
  * Modular subtraction
  *
  * in: x, y in [0, m)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: z = (x - y) mod m, in [0, m)
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_sub(uint32_t z[LIMBS],
+static void mN_sub(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS],
-                     const m256_mod *mod)
+                     const mN_mod *mod)
 {
     uint32_t r[LIMBS];
-    uint32_t carry = u256_sub(z, x, y);
-    (void) u256_add(r, z, mod->m);
+    uint32_t carry = uN_sub(z, x, y);
+    (void) uN_add(r, z, mod->m);
     /* Need to add m if and only if x < y, that is carry == 1.
      * In that case z is in [2^BITS - m + 1, 2^BITS - 1], so the
      * addition will have a carry as well, which cancels out. */
-    u256_cmov(z, r, carry);
+    uN_cmov(z, r, carry);
 }
 
 /*
@@ -689,24 +689,24 @@ static void m256_sub(uint32_t z[LIMBS],
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_sub_p(uint32_t z[LIMBS],
+static void mN_sub_p(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    m256_sub(z, x, y, &p256_p);
+    mN_sub(z, x, y, &p256_p);
 }
 
 /*
  * Montgomery modular multiplication
  *
  * in: x, y in [0, m)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: z = (x * y) / 2^BITS mod m, in [0, m)
  *
  * Note: as a memory area, z may overlap with x or y.
  */
-static void m256_mul(uint32_t z[LIMBS],
+static void mN_mul(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS],
-                     const m256_mod *mod)
+                     const mN_mod *mod)
 {
     /*
      * Algorithm 14.36 in Handbook of Applied Cryptography with:
@@ -724,16 +724,16 @@ static void m256_mul(uint32_t z[LIMBS],
         uint32_t u = (a[0] + x[i] * y[0]) * m_prime;
 
         /* a = (a + x[i] * y + u * m) div b */
-        uint32_t c = u288_muladd(a, x[i], y);
-        c += u288_muladd(a, u, mod->m);
-        u288_rshift32(a, c);
+        uint32_t c = uNx_muladd(a, x[i], y);
+        c += uNx_muladd(a, u, mod->m);
+        uNx_rshift32(a, c);
     }
 
     /* a = a > m ? a - m : a */
     uint32_t carry_add = a[LIMBS];  // 0 or 1 since a < 2m, see HAC Note 14.37
-    uint32_t carry_sub = u256_sub(z, a, mod->m);
-    uint32_t use_sub = carry_add | (1 - carry_sub);     // see m256_add()
-    u256_cmov(z, a, 1 - use_sub);
+    uint32_t carry_sub = uN_sub(z, a, mod->m);
+    uint32_t use_sub = carry_add | (1 - carry_sub);     // see mN_add()
+    uN_cmov(z, a, 1 - use_sub);
 }
 
 /*
@@ -744,58 +744,58 @@ static void m256_mul(uint32_t z[LIMBS],
  *
  * Note: as a memory area, z may overlap with x or y.
  */
-static void m256_mul_p(uint32_t z[LIMBS],
+static void mN_mul_p(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    m256_mul(z, x, y, &p256_p);
+    mN_mul(z, x, y, &p256_p);
 }
 
 /*
  * In-place conversion to Montgomery form
  *
  * in: z in [0, m)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: z_out = z_in * 2^BITS mod m, in [0, m)
  */
-static void m256_prep(uint32_t z[LIMBS], const m256_mod *mod)
+static void mN_prep(uint32_t z[LIMBS], const mN_mod *mod)
 {
-    m256_mul(z, z, mod->R2, mod);
+    mN_mul(z, z, mod->R2, mod);
 }
 
 /*
  * In-place conversion from Montgomery form
  *
  * in: z in [0, m)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: z_out = z_in / 2^BITS mod m, in [0, m)
  * That is, z_in was z_actual * 2^BITS mod m, and z_out is z_actual
  */
-static void m256_done(uint32_t z[LIMBS], const m256_mod *mod)
+static void mN_done(uint32_t z[LIMBS], const mN_mod *mod)
 {
     uint32_t one[LIMBS];
-    u256_set32(one, 1);
-    m256_mul(z, z, one, mod);
+    uN_set32(one, 1);
+    mN_mul(z, z, one, mod);
 }
 
 /*
  * Set to 32-bit value
  *
  * in: x in [0, 2^32)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: z = x * 2^BITS mod m, in [0, m)
  * That is, z is set to the image of x in the Montgomery domain.
  */
-static void m256_set32(uint32_t z[LIMBS], uint32_t x, const m256_mod *mod)
+static void mN_set32(uint32_t z[LIMBS], uint32_t x, const mN_mod *mod)
 {
-    u256_set32(z, x);
-    m256_prep(z, mod);
+    uN_set32(z, x);
+    mN_prep(z, mod);
 }
 
 /*
  * Modular inversion in Montgomery form
  *
  * in: x in [0, m)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  *     such that mod->m % 2^32 >= 2, assumed to be public.
  * out: z = x^-1 * 2^(2*BITS) mod m if x != 0,
  *      z = 0 if x == 0
@@ -804,8 +804,8 @@ static void m256_set32(uint32_t z[LIMBS], uint32_t x, const m256_mod *mod)
  *
  * Note: as a memory area, z may overlap with x.
  */
-static void m256_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
-                     const m256_mod *mod)
+static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
+                     const mN_mod *mod)
 {
     /*
      * Use Fermat's little theorem to compute x^-1 as x^(m-2).
@@ -817,18 +817,18 @@ static void m256_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
      * branches are OK as the exponent is not a secret.
      */
     uint32_t bitval[LIMBS];
-    u256_cmov(bitval, x, 1);    /* copy x before writing to z */
+    uN_cmov(bitval, x, 1);    /* copy x before writing to z */
 
-    m256_set32(z, 1, mod);
+    mN_set32(z, 1, mod);
 
     unsigned i = 0;
     uint32_t limb = mod->m[i] - 2;
     while (1) {
         for (unsigned j = 0; j < 32; j++) {
             if ((limb & 1) != 0) {
-                m256_mul(z, z, bitval, mod);
+                mN_mul(z, z, bitval, mod);
             }
-            m256_mul(bitval, bitval, bitval, mod);
+            mN_mul(bitval, bitval, bitval, mod);
             limb >>= 1;
         }
 
@@ -844,22 +844,22 @@ static void m256_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
  * Import modular integer from bytes to Montgomery domain
  *
  * in: p = p0, ..., p(BYTES-1)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: z = (p0 * 2^(BITS-8) + ... + p(BYTES-1)) * 2^BITS mod m, in [0, m)
  *      z may be incorrect and must be discarded when -1 is returned.
  * ret: 0 if the number was already in [0, m), or -1.
  */
-static int m256_from_bytes(uint32_t z[LIMBS],
-                           const uint8_t p[BYTES], const m256_mod *mod)
+static int mN_from_bytes(uint32_t z[LIMBS],
+                           const uint8_t p[BYTES], const mN_mod *mod)
 {
-    u256_from_bytes(z, p);
+    uN_from_bytes(z, p);
 
     uint32_t t[LIMBS];
-    uint32_t lt_m = u256_sub(t, z, mod->m);
+    uint32_t lt_m = uN_sub(t, z, mod->m);
     if (lt_m != 1)
         return -1;
 
-    m256_prep(z, mod);
+    mN_prep(z, mod);
     return 0;
 }
 
@@ -867,18 +867,18 @@ static int m256_from_bytes(uint32_t z[LIMBS],
  * Export modular integer from Montgomery domain to bytes
  *
  * in: z in [0, 2^BITS)
- *     mod must point to a valid m256_mod structure
+ *     mod must point to a valid mN_mod structure
  * out: p = p0, ..., p(BYTES-1) such that
  *      z = (p0 * 2^(BITS-8) + ... + p(BYTES-1)) * 2^BITS mod m
  */
-static void m256_to_bytes(uint8_t p[BYTES],
-                          const uint32_t z[LIMBS], const m256_mod *mod)
+static void mN_to_bytes(uint8_t p[BYTES],
+                          const uint32_t z[LIMBS], const mN_mod *mod)
 {
     uint32_t zi[LIMBS];
-    u256_cmov(zi, z, 1);
-    m256_done(zi, mod);
+    uN_cmov(zi, z, 1);
+    mN_done(zi, mod);
 
-    u256_to_bytes(p, zi);
+    uN_to_bytes(p, zi);
 }
 
 /**********************************************************************
@@ -948,16 +948,16 @@ static uint32_t point_check(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
     uint32_t lhs[LIMBS], rhs[LIMBS];
 
     /* lhs = y^2 */
-    m256_mul_p(lhs, y, y);
+    mN_mul_p(lhs, y, y);
 
     /* rhs = x^3 - 3x + b */
-    m256_mul_p(rhs, x,   x);      /* x^2 */
-    m256_mul_p(rhs, rhs, x);      /* x^3 */
+    mN_mul_p(rhs, x,   x);      /* x^2 */
+    mN_mul_p(rhs, rhs, x);      /* x^3 */
     for (unsigned i = 0; i < 3; i++)
-        m256_sub_p(rhs, rhs, x);  /* x^3 - 3x */
-    m256_add_p(rhs, rhs, p256_b); /* x^3 - 3x + b */
+        mN_sub_p(rhs, rhs, x);  /* x^3 - 3x */
+    mN_add_p(rhs, rhs, p256_b); /* x^3 - 3x + b */
 
-    return u256_diff(lhs, rhs);
+    return uN_diff(lhs, rhs);
 }
 
 /*
@@ -975,13 +975,13 @@ static void point_to_affine(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     uint32_t t[LIMBS];
 
-    m256_inv(z, z, &p256_p);    /* z = z^-1 */
+    mN_inv(z, z, &p256_p);    /* z = z^-1 */
 
-    m256_mul_p(t, z, z);        /* t = z^-2 */
-    m256_mul_p(x, x, t);        /* x = x * z^-2 */
+    mN_mul_p(t, z, z);        /* t = z^-2 */
+    mN_mul_p(x, x, t);        /* x = x * z^-2 */
 
-    m256_mul_p(t, t, z);        /* t = z^-3 */
-    m256_mul_p(y, y, t);        /* y = y * z^-3 */
+    mN_mul_p(t, t, z);        /* t = z^-3 */
+    mN_mul_p(y, y, t);        /* y = y * z^-3 */
 }
 
 /*
@@ -1000,36 +1000,36 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
     uint32_t m[LIMBS], s[LIMBS], u[LIMBS];
 
     /* m = 3 * x^2 + a * z^4 = 3 * (x + z^2) * (x - z^2) */
-    m256_mul_p(s, z, z);
-    m256_add_p(m, x, s);
-    m256_sub_p(u, x, s);
-    m256_mul_p(s, m, u);
-    m256_add_p(m, s, s);
-    m256_add_p(m, m, s);
+    mN_mul_p(s, z, z);
+    mN_add_p(m, x, s);
+    mN_sub_p(u, x, s);
+    mN_mul_p(s, m, u);
+    mN_add_p(m, s, s);
+    mN_add_p(m, m, s);
 
     /* s = 4 * x * y^2 */
-    m256_mul_p(u, y, y);
-    m256_add_p(u, u, u); /* u = 2 * y^2 (used below) */
-    m256_mul_p(s, x, u);
-    m256_add_p(s, s, s);
+    mN_mul_p(u, y, y);
+    mN_add_p(u, u, u); /* u = 2 * y^2 (used below) */
+    mN_mul_p(s, x, u);
+    mN_add_p(s, s, s);
 
     /* u = 8 * y^4 (not named in the paper, first term of y3) */
-    m256_mul_p(u, u, u);
-    m256_add_p(u, u, u);
+    mN_mul_p(u, u, u);
+    mN_add_p(u, u, u);
 
     /* x3 = t = m^2 - 2 * s */
-    m256_mul_p(x, m, m);
-    m256_sub_p(x, x, s);
-    m256_sub_p(x, x, s);
+    mN_mul_p(x, m, m);
+    mN_sub_p(x, x, s);
+    mN_sub_p(x, x, s);
 
     /* z3 = 2 * y * z */
-    m256_mul_p(z, y, z);
-    m256_add_p(z, z, z);
+    mN_mul_p(z, y, z);
+    mN_add_p(z, z, z);
 
     /* y3 = -u + m * (s - t) */
-    m256_sub_p(y, s, x);
-    m256_mul_p(y, y, m);
-    m256_sub_p(y, y, u);
+    mN_sub_p(y, s, x);
+    mN_mul_p(y, y, m);
+    mN_sub_p(y, y, u);
 }
 
 /*
@@ -1052,40 +1052,40 @@ static void point_add(uint32_t x1[LIMBS], uint32_t y1[LIMBS],
     /* u1 = x1 and s1 = y1 (no computations) */
 
     /* t1 = u2 = x2 z1^2 */
-    m256_mul_p(t1, z1, z1);
-    m256_mul_p(t2, t1, z1);
-    m256_mul_p(t1, t1, x2);
+    mN_mul_p(t1, z1, z1);
+    mN_mul_p(t2, t1, z1);
+    mN_mul_p(t1, t1, x2);
 
     /* t2 = s2 = y2 z1^3 */
-    m256_mul_p(t2, t2, y2);
+    mN_mul_p(t2, t2, y2);
 
     /* t1 = h = u2 - u1 */
-    m256_sub_p(t1, t1, x1); /* t1 = x2 * z1^2 - x1 */
+    mN_sub_p(t1, t1, x1); /* t1 = x2 * z1^2 - x1 */
 
     /* t2 = r = s2 - s1 */
-    m256_sub_p(t2, t2, y1);
+    mN_sub_p(t2, t2, y1);
 
     /* z3 = z1 * h */
-    m256_mul_p(z1, z1, t1);
+    mN_mul_p(z1, z1, t1);
 
     /* t1 = h^3 */
-    m256_mul_p(t3, t1, t1);
-    m256_mul_p(t1, t3, t1);
+    mN_mul_p(t3, t1, t1);
+    mN_mul_p(t1, t3, t1);
 
     /* t3 = x1 * h^2 */
-    m256_mul_p(t3, t3, x1);
+    mN_mul_p(t3, t3, x1);
 
     /* x3 = r^2 - 2 * x1 * h^2 - h^3 */
-    m256_mul_p(x1, t2, t2);
-    m256_sub_p(x1, x1, t3);
-    m256_sub_p(x1, x1, t3);
-    m256_sub_p(x1, x1, t1);
+    mN_mul_p(x1, t2, t2);
+    mN_sub_p(x1, x1, t3);
+    mN_sub_p(x1, x1, t3);
+    mN_sub_p(x1, x1, t1);
 
     /* y3 = r * (x1 * h^2 - x3) - y1 h^3 */
-    m256_sub_p(t3, t3, x1);
-    m256_mul_p(t3, t3, t2);
-    m256_mul_p(t1, t1, y1);
-    m256_sub_p(y1, t3, t1);
+    mN_sub_p(t3, t3, x1);
+    mN_mul_p(t3, t3, t2);
+    mN_mul_p(t1, t1, y1);
+    mN_sub_p(y1, t3, t1);
 }
 
 /*
@@ -1106,23 +1106,23 @@ static void point_add_or_double_leaky(
 {
 
     uint32_t z3[LIMBS];
-    u256_cmov(x3, x1, 1);
-    u256_cmov(y3, y1, 1);
-    m256_set32(z3, 1, &p256_p);
+    uN_cmov(x3, x1, 1);
+    uN_cmov(y3, y1, 1);
+    mN_set32(z3, 1, &p256_p);
 
-    if (u256_diff(x1, x2) != 0) {
+    if (uN_diff(x1, x2) != 0) {
         // P != +- Q -> generic addition
         point_add(x3, y3, z3, x2, y2);
         point_to_affine(x3, y3, z3);
     }
-    else if (u256_diff(y1, y2) == 0) {
+    else if (uN_diff(y1, y2) == 0) {
         // P == Q -> double
         point_double(x3, y3, z3);
         point_to_affine(x3, y3, z3);
     } else {
         // P == -Q -> zero
-        m256_set32(x3, 0, &p256_p);
-        m256_set32(y3, 0, &p256_p);
+        mN_set32(x3, 0, &p256_p);
+        mN_set32(y3, 0, &p256_p);
     }
 }
 
@@ -1141,11 +1141,11 @@ static int point_from_bytes(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     int ret;
 
-    ret = m256_from_bytes(x, p, &p256_p);
+    ret = mN_from_bytes(x, p, &p256_p);
     if (ret != 0)
         return ret;
 
-    ret = m256_from_bytes(y, p + BYTES, &p256_p);
+    ret = mN_from_bytes(y, p + BYTES, &p256_p);
     if (ret != 0)
         return ret;
 
@@ -1162,8 +1162,8 @@ static int point_from_bytes(uint32_t x[LIMBS], uint32_t y[LIMBS],
 static void point_to_bytes(uint8_t p[2 * BYTES],
                            const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    m256_to_bytes(p,         x, &p256_p);
-    m256_to_bytes(p + BYTES, y, &p256_p);
+    mN_to_bytes(p,         x, &p256_p);
+    mN_to_bytes(p + BYTES, y, &p256_p);
 }
 
 /**********************************************************************
@@ -1202,19 +1202,19 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      *
      * Either way, we can compute s * P as s_odd * P'.
      */
-    u256_sub(s_odd, p256_n.m, s); /* no carry, result still in [1, n-1] */
+    uN_sub(s_odd, p256_n.m, s); /* no carry, result still in [1, n-1] */
     uint32_t negate = ~s[0] & 1;
-    u256_cmov(s_odd, s, 1 - negate);
+    uN_cmov(s_odd, s, 1 - negate);
 
     /* Compute py_neg = - py mod p (that's the y coordinate of -P) */
-    u256_set32(py_use, 0);
-    m256_sub_p(py_neg, py_use, py);
+    uN_set32(py_use, 0);
+    mN_sub_p(py_neg, py_use, py);
 
     /* Initialize R = P' = (x:(-1)^negate * y:1) */
-    u256_cmov(rx, px, 1);
-    u256_cmov(ry, py, 1);
-    m256_set32(rz, 1, &p256_p);
-    u256_cmov(ry, py_neg, negate);
+    uN_cmov(rx, px, 1);
+    uN_cmov(ry, py, 1);
+    mN_set32(rz, 1, &p256_p);
+    uN_cmov(ry, py_neg, negate);
 
     /*
      * Let k = BITS - 1. For any odd number s_odd = bk ... b1 1, we have
@@ -1246,8 +1246,8 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
         uint32_t bit = (s_odd[i / 32] >> i % 32) & 1;
 
         /* set (px, py_use) = sbit(bit) P' = sbit(bit) * (-1)^negate P */
-        u256_cmov(py_use, py, bit ^ negate);
-        u256_cmov(py_use, py_neg, (1 - bit) ^ negate);
+        uN_cmov(py_use, py, bit ^ negate);
+        uN_cmov(py_use, py_neg, (1 - bit) ^ negate);
 
         /* Update R = 2 * R +- P' */
         point_double(rx, ry, rz);
@@ -1267,13 +1267,13 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
  */
 static int scalar_from_bytes(uint32_t s[LIMBS], const uint8_t p[BYTES])
 {
-    u256_from_bytes(s, p);
+    uN_from_bytes(s, p);
 
     uint32_t r[LIMBS];
-    uint32_t lt_n = u256_sub(r, s, p256_n.m);
+    uint32_t lt_n = uN_sub(r, s, p256_n.m);
 
-    u256_set32(r, 1);
-    uint32_t lt_1 = u256_sub(r, s, r);
+    uN_set32(r, 1);
+    uint32_t lt_1 = uN_sub(r, s, r);
 
     if (lt_n && !lt_1)
         return 0;
@@ -1285,7 +1285,7 @@ static int scalar_from_bytes(uint32_t s[LIMBS], const uint8_t p[BYTES])
  * Scalar generation, with public key
  *
  * out: sbytes the big-endian bytes representation of the scalar
- *      s its u256 representation
+ *      s its uN representation
  *      x, y the affine coordinates of s * G (Montgomery domain)
  *      sbytes, s, x, y must be discarded when returning non-zero.
  * ret: 0 if OK, -1 on failure
@@ -1368,7 +1368,7 @@ int p256_ecdh_shared_secret(uint8_t secret[BYTES],
 
     scalar_mult(x, y, px, py, s);
 
-    m256_to_bytes(secret, x, &p256_p);
+    mN_to_bytes(secret, x, &p256_p);
     CT_UNPOISON(secret, BYTES);
 
 cleanup:
@@ -1391,11 +1391,11 @@ cleanup:
  * in: x in [0, 2^BITS)
  * out: x_out = x_in mod n in [0, n)
  */
-static void ecdsa_m256_mod_n(uint32_t x[LIMBS])
+static void ecdsa_mN_mod_n(uint32_t x[LIMBS])
 {
     uint32_t t[LIMBS];
-    uint32_t c = u256_sub(t, x, p256_n.m);
-    u256_cmov(x, t, 1 - c);
+    uint32_t c = uN_sub(t, x, p256_n.m);
+    uN_cmov(x, t, 1 - c);
 }
 
 /*
@@ -1409,7 +1409,7 @@ static void ecdsa_m256_mod_n(uint32_t x[LIMBS])
  * Note: in [SEC1] this is step 5 of 4.1.3 (sign) or step 3 or 4.1.4 (verify),
  * with obvious simplications since n's bit-length is a multiple of 8.
  */
-static void ecdsa_m256_from_hash(uint32_t z[LIMBS],
+static void ecdsa_mN_from_hash(uint32_t z[LIMBS],
                                  const uint8_t *h, size_t hlen)
 {
     /* convert from h (big-endian) */
@@ -1420,16 +1420,16 @@ static void ecdsa_m256_from_hash(uint32_t z[LIMBS],
             p[i] = 0;
         for (unsigned i = 0; i < hlen; i++)
             p[BYTES - hlen + i] = h[i];
-        u256_from_bytes(z, p);
+        uN_from_bytes(z, p);
     } else {
-        u256_from_bytes(z, h);
+        uN_from_bytes(z, h);
     }
 
     /* ensure the result is in [0, n) */
-    ecdsa_m256_mod_n(z);
+    ecdsa_mN_mod_n(z);
 
     /* map to Montgomery domain */
-    m256_prep(z, &p256_n);
+    mN_prep(z, &p256_n);
 }
 
 /*
@@ -1458,26 +1458,26 @@ int p256_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     ret = scalar_gen_with_pub(kb, k, xr, t3);   /* xr = x_coord(k * G) */
     if (ret != 0)
         return P256_RANDOM_FAILED;
-    m256_prep(k, &p256_n);
+    mN_prep(k, &p256_n);
 
     /* 2. Convert xr to an integer */
-    m256_done(xr, &p256_p);
+    mN_done(xr, &p256_p);
 
     /* 3. Reduce xr mod n (extra: output it while at it) */
-    ecdsa_m256_mod_n(xr);    /* xr = int(xr) mod n */
+    ecdsa_mN_mod_n(xr);    /* xr = int(xr) mod n */
 
     /* xr is public data so it's OK to use a branch */
-    if (u256_diff0(xr) == 0)
+    if (uN_diff0(xr) == 0)
         return P256_RANDOM_FAILED;
 
-    u256_to_bytes(sig, xr);
+    uN_to_bytes(sig, xr);
 
-    m256_prep(xr, &p256_n);
+    mN_prep(xr, &p256_n);
 
     /* 4. Skipped - we take the hash as an input, not the message */
 
     /* 5. Derive an integer from the hash */
-    ecdsa_m256_from_hash(t3, hash, hlen);   /* t3 = e */
+    ecdsa_mN_from_hash(t3, hash, hlen);   /* t3 = e */
 
     /* 6. Compute s = k^-1 * (e + r * dU) */
 
@@ -1486,22 +1486,22 @@ int p256_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     CT_UNPOISON(&ret, sizeof ret); /* Result of input validation */
     if (ret != 0)
         return P256_INVALID_PRIVKEY;
-    m256_prep(t4, &p256_n);         /* t4 = dU (Montgomery domain) */
+    mN_prep(t4, &p256_n);         /* t4 = dU (Montgomery domain) */
 
-    m256_inv(k, k, &p256_n);        /* k^-1 */
-    m256_mul(t4, xr, t4, &p256_n);  /* t4 = r * dU */
-    m256_add(t4, t3, t4, &p256_n);  /* t4 = e + r * dU */
-    m256_mul(t4, k, t4, &p256_n);   /* t4 = s = k^-1 * (e + r * dU) */
+    mN_inv(k, k, &p256_n);        /* k^-1 */
+    mN_mul(t4, xr, t4, &p256_n);  /* t4 = r * dU */
+    mN_add(t4, t3, t4, &p256_n);  /* t4 = e + r * dU */
+    mN_mul(t4, k, t4, &p256_n);   /* t4 = s = k^-1 * (e + r * dU) */
     zeroize(k, sizeof k);
 
     /* 7. Output s (r already outputed at step 3) */
     CT_UNPOISON(t4, BYTES);
-    if (u256_diff0(t4) == 0) {
+    if (uN_diff0(t4) == 0) {
         /* undo early output of r */
-        u256_to_bytes(sig, t4);
+        uN_to_bytes(sig, t4);
         return P256_RANDOM_FAILED;
     }
-    m256_to_bytes(sig + BYTES, t4, &p256_n);
+    mN_to_bytes(sig + BYTES, t4, &p256_n);
 
     return P256_SUCCESS;
 }
@@ -1533,19 +1533,19 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
 
     /* 3. Derive an integer from the hash */
     uint32_t e[LIMBS];
-    ecdsa_m256_from_hash(e, hash, hlen);
+    ecdsa_mN_from_hash(e, hash, hlen);
 
     /* 4. Compute u1 = e * s^-1 and u2 = r * s^-1 */
     uint32_t u1[LIMBS], u2[LIMBS];
-    m256_prep(s, &p256_n);           /* s in Montgomery domain */
-    m256_inv(s, s, &p256_n);         /* s = s^-1 mod n */
-    m256_mul(u1, e, s, &p256_n);     /* u1 = e * s^-1 mod n */
-    m256_done(u1, &p256_n);          /* u1 out of Montgomery domain */
+    mN_prep(s, &p256_n);           /* s in Montgomery domain */
+    mN_inv(s, s, &p256_n);         /* s = s^-1 mod n */
+    mN_mul(u1, e, s, &p256_n);     /* u1 = e * s^-1 mod n */
+    mN_done(u1, &p256_n);          /* u1 out of Montgomery domain */
 
-    u256_cmov(u2, r, 1);
-    m256_prep(u2, &p256_n);          /* r in Montgomery domain */
-    m256_mul(u2, u2, s, &p256_n);    /* u2 = r * s^-1 mod n */
-    m256_done(u2, &p256_n);          /* u2 out of Montgomery domain */
+    uN_cmov(u2, r, 1);
+    mN_prep(u2, &p256_n);          /* r in Montgomery domain */
+    mN_mul(u2, u2, s, &p256_n);    /* u2 = r * s^-1 mod n */
+    mN_done(u2, &p256_n);          /* u2 out of Montgomery domain */
 
     /* 5. Compute R (and re-use (u1, u2) to store its coordinates */
     uint32_t px[LIMBS], py[LIMBS];
@@ -1555,9 +1555,9 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
 
     scalar_mult(e, s, px, py, u2);      /* (e, s) = R2 = u2 * Qu */
 
-    if (u256_diff0(u1) == 0) {
+    if (uN_diff0(u1) == 0) {
         /* u1 out of range for scalar_mult() - just skip it */
-        u256_cmov(u1, e, 1);
+        uN_cmov(u1, e, 1);
         /* we don't care about the y coordinate */
     } else {
         scalar_mult(px, py, p256_gx, p256_gy, u1); /* (px, py) = R1 = u1 * G */
@@ -1569,13 +1569,13 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
     }
 
     /* 6. Convert xR to an integer */
-    m256_done(u1, &p256_p);
+    mN_done(u1, &p256_p);
 
     /* 7. Reduce xR mod n */
-    ecdsa_m256_mod_n(u1);
+    ecdsa_mN_mod_n(u1);
 
     /* 8. Compare xR mod n to r */
-    uint32_t diff = u256_diff(u1, r);
+    uint32_t diff = uN_diff(u1, r);
     if (diff == 0)
         return P256_SUCCESS;
 

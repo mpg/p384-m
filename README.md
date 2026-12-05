@@ -489,7 +489,7 @@ limbs.
   constants, are hard-coded. For another curve, just hard-code the new constants.
 For multiple other curves, define all the constants, and from this layer's API
 only keep the functions that already accept a `mod` parameter (that is, remove
-convenience functions `m256_xxx_p()`).
+convenience functions `mN_xxx_p()`).
 - The number of limbs is again hard-coded to 8. See above, but it order to
   support multiple sizes there is no need to add a new parameter to functions
 in this layer: the existing `mod` parameter can include the number of limbs as
