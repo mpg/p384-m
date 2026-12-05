@@ -77,6 +77,9 @@ ARM_CLANG="clang --target=arm-none-eabi -Oz $ARM_COMMON -fuse-ld=lld"
 # leave them unresolved, this image only needs comparing, not running.
 HOST_LD='-static -nostdlib -Wl,--build-id=none -Wl,--unresolved-symbols=ignore-all'
 HOST_COMMON="--std=c99 -Os $HOST_LD"
+# The test-only macro forcing the 16-bit add/sub fallback has the library's
+# prefix: define both spellings, so that the rename can be checked.
+NO_ADDSUB64='-DP256M_TEST_NO_UINT64_ADDSUB -DP384M_TEST_NO_UINT64_ADDSUB'
 
 # name|compiler and flags|tool prefix
 CONFIGS="
@@ -88,10 +91,10 @@ clang-m4|$ARM_CLANG -mcpu=cortex-m4|arm-none-eabi-
 clang-a7|$ARM_CLANG -mcpu=cortex-a7|arm-none-eabi-
 host-gcc|gcc $NO_LDP $HOST_COMMON|
 host-gcc-mul64|gcc $NO_LDP $HOST_COMMON -DMUL64_IS_CONSTANT_TIME|
-host-gcc-addsub16|gcc $NO_LDP $HOST_COMMON -DP256M_TEST_NO_UINT64_ADDSUB|
+host-gcc-addsub16|gcc $NO_LDP $HOST_COMMON $NO_ADDSUB64|
 host-clang|clang $HOST_COMMON|
 host-clang-mul64|clang $HOST_COMMON -DMUL64_IS_CONSTANT_TIME|
-host-clang-addsub16|clang $HOST_COMMON -DP256M_TEST_NO_UINT64_ADDSUB|
+host-clang-addsub16|clang $HOST_COMMON $NO_ADDSUB64|
 host-clang-ctvalgrind|clang $HOST_COMMON -DCT_VALGRIND|
 "
 
