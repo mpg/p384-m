@@ -12,24 +12,28 @@
 #include "test-data.h"
 #include "test-common.h"
 
+#if CURVE_BYTES != BYTES
+#error "test-data.h was generated for another curve"
+#endif
+
 #include <stdio.h>
 #include <assert.h>
 #include <string.h>
 #include <stdlib.h>
 
-static void assert_add(const uint32_t x[8], const uint32_t y[8],
-                       const uint32_t z[8], uint32_t c)
+static void assert_add(const uint32_t x[LIMBS], const uint32_t y[LIMBS],
+                       const uint32_t z[LIMBS], uint32_t c)
 {
-    uint32_t myz[8];
+    uint32_t myz[LIMBS];
     uint32_t myc = uN_add(myz, x, y);
     assert(memcmp(myz, z, sizeof myz) == 0);
     assert(myc == c);
 }
 
-static void assert_sub(const uint32_t x[8], const uint32_t y[8],
-                       const uint32_t z[8], uint32_t c)
+static void assert_sub(const uint32_t x[LIMBS], const uint32_t y[LIMBS],
+                       const uint32_t z[LIMBS], uint32_t c)
 {
-    uint32_t myz[8];
+    uint32_t myz[LIMBS];
     uint32_t myc = uN_sub(myz, x, y);
     assert(memcmp(myz, z, sizeof myz) == 0);
     assert(myc == c);
@@ -68,7 +72,7 @@ static void assert_addc_subc(void)
 
 static void assert_cmov(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
     memcpy(z, r, sizeof z);
     uN_cmov(z, s, 0u);
     assert(memcmp(z, r, sizeof z) == 0);
@@ -78,11 +82,11 @@ static void assert_cmov(void)
 
 static void assert_ubytes(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
     uN_from_bytes(z, rbytes);
     assert(memcmp(z, r, sizeof z) == 0);
 
-    uint8_t p[32];
+    uint8_t p[BYTES];
     uN_to_bytes(p, r);
     assert(memcmp(p, rbytes, sizeof p) == 0);
 }
@@ -127,7 +131,7 @@ static void assert_muladd64(void)
 
 static void assert_madd(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
 
     /* x + y < p */
     mN_add(z, p256_n.m, word, &p256_p);
@@ -137,14 +141,14 @@ static void assert_madd(void)
     mN_add(z, p256_n.m, bmid, &p256_p);
     assert(memcmp(z, npbmp, sizeof z) == 0);
 
-    /* x + y >= 2^256 */
+    /* x + y >= 2^BITS */
     mN_add(z, p256_n.m, p256_n.m, &p256_p);
     assert(memcmp(z, npnmp, sizeof z) == 0);
 }
 
 static void assert_msub(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
 
     /* x > y */
     mN_sub(z, one, zero, &p256_p);
@@ -165,7 +169,7 @@ static void assert_msub(void)
 
 static void assert_mmul(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
 
     mN_mul(z, r, s, &p256_p);
     assert(memcmp(z, rsRip, sizeof z) == 0);
@@ -176,7 +180,7 @@ static void assert_mmul(void)
 
 static void assert_prep_mul_done(void)
 {
-    uint32_t rm[8], sm[8], z[8];
+    uint32_t rm[LIMBS], sm[LIMBS], z[LIMBS];
 
     /* mod p */
     memcpy(rm, r, sizeof rm);
@@ -207,7 +211,7 @@ static void assert_prep_mul_done(void)
 
 static void assert_inv(void)
 {
-    uint32_t rm[8], z[8];
+    uint32_t rm[LIMBS], z[LIMBS];
 
     memcpy(rm, r, sizeof rm);
     mN_prep(rm, &p256_p);
@@ -231,8 +235,8 @@ static void assert_inv(void)
 static void assert_mbytes(void)
 {
     int ret;
-    uint32_t z[8];
-    uint8_t p[32];
+    uint32_t z[LIMBS];
+    uint8_t p[BYTES];
 
     /* mod p */
     ret = mN_from_bytes(z, rbytes, &p256_p);
@@ -262,7 +266,7 @@ static void assert_mbytes(void)
 
 static void assert_pt_params(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
 
     uN_cmov(z, p256_b, 1);
     mN_done(z, &p256_p);
@@ -288,7 +292,7 @@ static void assert_pt_check(void)
 
 static void assert_pt_affine(void)
 {
-    uint32_t x[8], y[8], z[8];
+    uint32_t x[LIMBS], y[LIMBS], z[LIMBS];
 
     uN_cmov(x, jac_gx, 1);
     uN_cmov(y, jac_gy, 1);
@@ -312,7 +316,7 @@ static void assert_pt_affine(void)
 
 static void assert_pt_double(void)
 {
-    uint32_t dx[8], dy[8], dz[8];
+    uint32_t dx[LIMBS], dy[LIMBS], dz[LIMBS];
 
     uN_cmov(dx, jac_gx, 1);
     uN_cmov(dy, jac_gy, 1);
@@ -330,7 +334,7 @@ static void assert_pt_double(void)
 
 static void assert_pt_add(void)
 {
-    uint32_t tx[8], ty[8], tz[8], mg2x[8], mg2y[8];
+    uint32_t tx[LIMBS], ty[LIMBS], tz[LIMBS], mg2x[LIMBS], mg2y[LIMBS];
 
     uN_cmov(mg2x, g2x, 1);
     uN_cmov(mg2y, g2y, 1);
@@ -353,7 +357,7 @@ static void assert_pt_add(void)
 
 static void assert_pt_add_or_double(void)
 {
-    uint32_t rx[8], ry[8], mx[8], my[8];
+    uint32_t rx[LIMBS], ry[LIMBS], mx[LIMBS], my[LIMBS];
 
     /* r = 2G + G (generic addition) */
     uN_cmov(mx, g2x, 1);
@@ -393,8 +397,8 @@ static void assert_pt_add_or_double(void)
 
 static void assert_pt_bytes(void)
 {
-    uint8_t p[64];
-    uint32_t x[8], y[8];
+    uint8_t p[2 * BYTES];
+    uint32_t x[LIMBS], y[LIMBS];
     int ret;
 
     /* valid */
@@ -412,19 +416,19 @@ static void assert_pt_bytes(void)
     assert(ret != 0);
 
     uN_to_bytes(p, one);
-    uN_to_bytes(p + 32, p256_p.m);
+    uN_to_bytes(p + BYTES, p256_p.m);
     ret = point_from_bytes(x, y, p);
     assert(ret != 0);
 
     uN_to_bytes(p, one);
-    uN_to_bytes(p + 32, one);
+    uN_to_bytes(p + BYTES, one);
     ret = point_from_bytes(x, y, p);
     assert(ret != 0);
 }
 
 static void assert_scalar_mult(void)
 {
-    uint32_t x[8], y[8], k[8], xx[8], yy[8];
+    uint32_t x[LIMBS], y[LIMBS], k[LIMBS], xx[LIMBS], yy[LIMBS];
 
     /* 1 * g */
     uN_set32(k, 1);
@@ -505,9 +509,9 @@ static void assert_scalar_mult(void)
 
 static void assert_sbytes(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
 
-    uint8_t p[32] = { 0 };
+    uint8_t p[BYTES] = { 0 };
     assert(scalar_from_bytes(z, p) == -1);
 
     p[31] = 1;
@@ -529,7 +533,7 @@ static void assert_sbytes(void)
 /*
  * RNG for testing - may optionally return fixed bytes at the beginning
  */
-static uint8_t fixed[128];
+static uint8_t fixed[4 * BYTES];
 static unsigned nb_fixed, nb_drawn;
 static int fixed_ret;
 
@@ -621,20 +625,20 @@ static void assert_rng_for_tests(void)
 static void assert_gen_keypair(void)
 {
     int ret;
-    uint8_t priv[32], pub[64];
+    uint8_t priv[BYTES], pub[2 * BYTES];
 
     /* non-random RNG - always zero */
-    fix_rng(NULL, 128, 0);
+    fix_rng(NULL, sizeof fixed, 0);
     ret = p256_gen_keypair(priv, pub);
     assert(ret == -1);
 
     /* unlucky RNG, need to retry */
-    memset(pub, 0, 32);
-    uN_to_bytes(pub + 32, p256_n.m);
-    fix_rng(pub, 64, 0);
+    memset(pub, 0, BYTES);
+    uN_to_bytes(pub + BYTES, p256_n.m);
+    fix_rng(pub, 2 * BYTES, 0);
     ret = p256_gen_keypair(priv, pub);
     assert(ret == 0);
-    assert(nb_drawn == 96);
+    assert(nb_drawn == 3 * BYTES);
 }
 
 /*
@@ -643,7 +647,7 @@ static void assert_gen_keypair(void)
 
 static void assert_ecdsa_mod_n(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
 
     /* less than n */
     uN_cmov(z, r, 1);
@@ -668,7 +672,7 @@ static void assert_ecdsa_mod_n(void)
 
 static void assert_ecdsa_from_hash(void)
 {
-    uint32_t z[8];
+    uint32_t z[LIMBS];
 
     ecdsa_mN_from_hash(z, h160a, sizeof h160a);
     assert(memcmp(z, h160a_e, sizeof z) == 0);
@@ -701,13 +705,13 @@ static void assert_ecdsa_from_hash(void)
     assert(memcmp(z, h512b_e, sizeof z) == 0);
 }
 
-static void assert_ecdsa_sign_one(const uint8_t k[32], const uint8_t sigref[64],
+static void assert_ecdsa_sign_one(const uint8_t k[BYTES], const uint8_t sigref[2 * BYTES],
                                   const uint8_t *hash, size_t hlen)
 {
     int ret;
-    uint8_t sig[64];
+    uint8_t sig[2 * BYTES];
 
-    fix_rng(k, 32, 0);
+    fix_rng(k, BYTES, 0);
     ret = p256_ecdsa_sign(sig, ecdsa_priv, hash, hlen);
     assert(ret == 0);
     assert(memcmp(sig, sigref, sizeof sig) == 0);
@@ -727,29 +731,29 @@ static void assert_ecdsa_sign(void)
     assert_ecdsa_sign_one(k384b, sig384b, h384b, sizeof h384b);
     assert_ecdsa_sign_one(k512b, sig512b, h512b, sizeof h512b);
 
-    uint8_t sig[64];
+    uint8_t sig[2 * BYTES];
     int ret;
 
     /* non-random RNG */
-    fix_rng(NULL, 128, 0);
+    fix_rng(NULL, sizeof fixed, 0);
     ret = p256_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a);
     assert(ret == -1);
 
     /* unlucky RNG, need to retry */
-    memset(sig, 0, 32);
-    uN_to_bytes(sig + 32, p256_n.m);
-    fix_rng(sig, 64, 0);
+    memset(sig, 0, BYTES);
+    uN_to_bytes(sig + BYTES, p256_n.m);
+    fix_rng(sig, 2 * BYTES, 0);
     ret = p256_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a);
     assert(ret == 0);
-    assert(nb_drawn == 96);
+    assert(nb_drawn == 3 * BYTES);
 
     /* crafted hash value to reach s == 0 */
     memset(sig, 42, sizeof sig);
-    fix_rng(k256a, 32, 0);
+    fix_rng(k256a, BYTES, 0);
     ret = p256_ecdsa_sign(sig, ecdsa_priv, h256a_s0, sizeof h256a_s0);
     assert(ret == P256_RANDOM_FAILED);
-    for (unsigned i = 0; i < 32; i++) {
-        assert(sig[i] == 0 && sig[i+32] == 42);
+    for (unsigned i = 0; i < BYTES; i++) {
+        assert(sig[i] == 0 && sig[i + BYTES] == 42);
     }
 }
 
