@@ -23,7 +23,7 @@ from p256 import (ModInt, p256, p256_tvs, p384, p384_tvs,
                   ecdsa_modint_from_hash, EcdsaSigner)
 
 # The curve that p256-m.c implements, and its test vectors
-curve, tvs = p256, p256_tvs
+curve, tvs = p384, p384_tvs
 
 base = 2**32
 n_limbs = curve.p_bits // 32

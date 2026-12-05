@@ -41,7 +41,7 @@ extern int p256_generate_random(uint8_t * output, unsigned output_size);
  * return:  P256_SUCCESS on success
  *          P256_RANDOM_FAILED on failure
  */
-int p256_gen_keypair(uint8_t priv[32], uint8_t pub[64]);
+int p256_gen_keypair(uint8_t priv[48], uint8_t pub[96]);
 
 /*
  * ECDH compute shared secret
@@ -54,8 +54,8 @@ int p256_gen_keypair(uint8_t priv[32], uint8_t pub[64]);
  *          P256_INVALID_PRIVKEY if priv is invalid
  *          P256_INVALID_PUBKEY if pub is invalid
  */
-int p256_ecdh_shared_secret(uint8_t secret[32],
-                            const uint8_t priv[32], const uint8_t pub[64]);
+int p256_ecdh_shared_secret(uint8_t secret[48],
+                            const uint8_t priv[48], const uint8_t pub[96]);
 
 /*
  * ECDSA sign
@@ -70,7 +70,7 @@ int p256_ecdh_shared_secret(uint8_t secret[32],
  *          P256_RANDOM_FAILED on failure
  *          P256_INVALID_PRIVKEY if priv is invalid
  */
-int p256_ecdsa_sign(uint8_t sig[64], const uint8_t priv[32],
+int p256_ecdsa_sign(uint8_t sig[96], const uint8_t priv[48],
                     const uint8_t *hash, size_t hlen);
 
 /*
@@ -85,7 +85,7 @@ int p256_ecdsa_sign(uint8_t sig[64], const uint8_t priv[32],
  *          P256_INVALID_PUBKEY if pub is invalid
  *          P256_INVALID_SIGNATURE if the signature was found to be invalid
  */
-int p256_ecdsa_verify(const uint8_t sig[64], const uint8_t pub[64],
+int p256_ecdsa_verify(const uint8_t sig[96], const uint8_t pub[96],
                       const uint8_t *hash, size_t hlen);
 
 #ifdef __cplusplus

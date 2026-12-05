@@ -26,7 +26,7 @@ int p256_generate_random(uint8_t *output, unsigned output_size)
 
 int main(void)
 {
-    uint8_t priv[32], pub[64], secret[32], sig[64], hash[32];
+    uint8_t priv[48], pub[96], secret[48], sig[96], hash[32];
     int ret = 0;
 
     for (unsigned i = 0; i < TIMES; i++)

@@ -19,7 +19,7 @@ int p256_generate_random(uint8_t *output, unsigned output_size)
 
 int p256_entry(void)
 {
-    uint8_t priv[32], pub[64], secret[32], sig[64], hash[32];
+    uint8_t priv[48], pub[96], secret[48], sig[96], hash[32];
 
     p256_gen_keypair(priv, pub);
     p256_ecdh_shared_secret(secret, priv, pub);

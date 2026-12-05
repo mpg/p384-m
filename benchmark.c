@@ -58,7 +58,7 @@ int cmp_u64(const void *a, const void *b) {
 
 int main(void)
 {
-    uint8_t priv[32], pub[64], secret[32], sig[64], hash[32];
+    uint8_t priv[48], pub[96], secret[48], sig[96], hash[32];
     uint64_t results[4][RUNS], total = 0;
     const char * names[4] = {"Keygen", "ECDH", "Sign", "Verify"};
 
