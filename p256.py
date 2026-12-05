@@ -161,7 +161,8 @@ class CurvePoint:
 
         x1, y1, x2, y2 = self.x(), self.y(), other.x(), other.y()
 
-        if self != other and x1 == y1:
+        if self != other and x1 == x2:
+            # then P == -Q
             return CurvePoint(None, self.curve)
 
         if self != other:
@@ -445,6 +446,15 @@ tv_ecdsa_rfc6979 = (
 
 
 if __name__ == '__main__':
+    print("P-256 point arithmetic...", end=' ', flush=True)
+    G = p256.base_point()
+    minus_G = CurvePoint((G.x(), -G.y()), p256)
+    assert((G + minus_G).is_zero())
+    assert(((p256.n - 1) * G) == minus_G)
+    assert((p256.n * G).is_zero())
+    assert(((p256.n + 1) * G) == G)
+    print("OK")
+
     print("P-256 ECDH test vectors from RFC 5903 Sec. 8.1...",
           end=' ', flush=True)
     tv = tv_ecdh_rfc5903
