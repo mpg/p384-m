@@ -171,7 +171,7 @@ static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
 static uint32_t uN_add(uint32_t z[LIMBS],
-                         const uint32_t x[LIMBS], const uint32_t y[LIMBS])
+                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
 
@@ -218,7 +218,7 @@ static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
 static uint32_t uN_sub(uint32_t z[LIMBS],
-                         const uint32_t x[LIMBS], const uint32_t y[LIMBS])
+                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
 
@@ -469,7 +469,7 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
  * This is a helper for Montgomery multiplication.
  */
 static uint32_t uNx_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
-                            const uint32_t y[LIMBS])
+                           const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
 
@@ -632,8 +632,8 @@ static const mN_mod p256_n = {
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
 static void mN_add(uint32_t z[LIMBS],
-                     const uint32_t x[LIMBS], const uint32_t y[LIMBS],
-                     const mN_mod *mod)
+                   const uint32_t x[LIMBS], const uint32_t y[LIMBS],
+                   const mN_mod *mod)
 {
     uint32_t r[LIMBS];
     uint32_t carry_add = uN_add(z, x, y);
@@ -654,7 +654,7 @@ static void mN_add(uint32_t z[LIMBS],
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
 static void mN_add_p(uint32_t z[LIMBS],
-                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
+                     const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     mN_add(z, x, y, &p256_p);
 }
@@ -669,8 +669,8 @@ static void mN_add_p(uint32_t z[LIMBS],
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
 static void mN_sub(uint32_t z[LIMBS],
-                     const uint32_t x[LIMBS], const uint32_t y[LIMBS],
-                     const mN_mod *mod)
+                   const uint32_t x[LIMBS], const uint32_t y[LIMBS],
+                   const mN_mod *mod)
 {
     uint32_t r[LIMBS];
     uint32_t carry = uN_sub(z, x, y);
@@ -690,7 +690,7 @@ static void mN_sub(uint32_t z[LIMBS],
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
 static void mN_sub_p(uint32_t z[LIMBS],
-                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
+                     const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     mN_sub(z, x, y, &p256_p);
 }
@@ -705,8 +705,8 @@ static void mN_sub_p(uint32_t z[LIMBS],
  * Note: as a memory area, z may overlap with x or y.
  */
 static void mN_mul(uint32_t z[LIMBS],
-                     const uint32_t x[LIMBS], const uint32_t y[LIMBS],
-                     const mN_mod *mod)
+                   const uint32_t x[LIMBS], const uint32_t y[LIMBS],
+                   const mN_mod *mod)
 {
     /*
      * Algorithm 14.36 in Handbook of Applied Cryptography with:
@@ -745,7 +745,7 @@ static void mN_mul(uint32_t z[LIMBS],
  * Note: as a memory area, z may overlap with x or y.
  */
 static void mN_mul_p(uint32_t z[LIMBS],
-                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
+                     const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     mN_mul(z, x, y, &p256_p);
 }
@@ -805,7 +805,7 @@ static void mN_set32(uint32_t z[LIMBS], uint32_t x, const mN_mod *mod)
  * Note: as a memory area, z may overlap with x.
  */
 static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
-                     const mN_mod *mod)
+                   const mN_mod *mod)
 {
     /*
      * Use Fermat's little theorem to compute x^-1 as x^(m-2).
@@ -850,7 +850,7 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
  * ret: 0 if the number was already in [0, m), or -1.
  */
 static int mN_from_bytes(uint32_t z[LIMBS],
-                           const uint8_t p[BYTES], const mN_mod *mod)
+                         const uint8_t p[BYTES], const mN_mod *mod)
 {
     uN_from_bytes(z, p);
 
@@ -872,7 +872,7 @@ static int mN_from_bytes(uint32_t z[LIMBS],
  *      z = (p0 * 2^(BITS-8) + ... + p(BYTES-1)) * 2^BITS mod m
  */
 static void mN_to_bytes(uint8_t p[BYTES],
-                          const uint32_t z[LIMBS], const mN_mod *mod)
+                        const uint32_t z[LIMBS], const mN_mod *mod)
 {
     uint32_t zi[LIMBS];
     uN_cmov(zi, z, 1);
@@ -1410,7 +1410,7 @@ static void ecdsa_mN_mod_n(uint32_t x[LIMBS])
  * with obvious simplications since n's bit-length is a multiple of 8.
  */
 static void ecdsa_mN_from_hash(uint32_t z[LIMBS],
-                                 const uint8_t *h, size_t hlen)
+                               const uint8_t *h, size_t hlen)
 {
     /* convert from h (big-endian) */
     /* hlen is public data so it's OK to branch on it */
