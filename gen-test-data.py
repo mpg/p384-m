@@ -4,10 +4,20 @@
 # Author: Manuel Pégourié-Gonnard.
 # SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
-"""Generate test data for p256-m's curve and related functions."""
+"""Generate test data for p256-m's curve and related functions.
+
+Usage:
+    gen-test-data.py                    print test-data.h
+    gen-test-data.py --check-code FILE  check the curve's constants in FILE
+    gen-test-data.py --update-code FILE write the curve's constants in FILE
+
+The curve is selected below; the constants in p256-m.c are generated from it
+as well (with --update-code), and make checks that they match.
+"""
 
 import math
 import random
+import sys
 
 from p256 import (ModInt, p256, p256_tvs, p384, p384_tvs,
                   ecdsa_modint_from_hash, EcdsaSigner)
@@ -154,12 +164,61 @@ def com(msg):
     print("\n/*", msg, "*/")
 
 
-# These constants are not in test data but in the code itself
-# This is how they were generated for reference.
-#
-# c_print("p256_b", int(p256.b * Rp))
-# c_print("p256_Gx", int(p256.gx * Rp))
-# c_print("p256_Gy", int(p256.gy * Rp))
+def code_constants():
+    """Return the definitions of the curve's constants in p256-m.c.
+
+    Each one is a list of lines, from its first line to its closing "};".
+    """
+    def limbs(val, fmt):
+        words = ['0x' + format(get(val, i), fmt) + ',' for i in range(n_limbs)]
+        return [' '.join(words[i:i + 4]) for i in range(0, n_limbs, 4)]
+
+    defs = []
+    for name, m in (('p', curve.p), ('n', curve.n)):
+        R2 = top * top % m
+        ni = -pow(m, -1, base) % base
+        lines = ['static const mN_mod p256_%s = {' % name,
+                 "    {   /* the curve's %s */" % name]
+        lines += ['        ' + line for line in limbs(m, '08X')]
+        lines += ['    },', '    {   /* 2^(2*BITS) mod %s */' % name]
+        lines += ['        ' + line for line in limbs(R2, '08x')]
+        lines += ['    },', '    0x%08x, /* -%s^-1 mod 2^32 */' % (ni, name), '};']
+        defs.append(lines)
+    for name, val, label in (('b', curve.b, 'b'),
+                             ('gx', curve.gx, 'G_x'), ('gy', curve.gy, 'G_y')):
+        lines = ['static const uint32_t p256_%s[LIMBS] = '
+                 '{ /* %s * 2^BITS mod p */' % (name, label)]
+        lines += ['    ' + line for line in limbs(int(val * Rp), '08x')]
+        lines += ['};']
+        defs.append(lines)
+    return defs
+
+
+def check_or_update_code(path, update):
+    """Check (or update) the curve's constants in p256-m.c."""
+    with open(path) as f:
+        code = f.read().split('\n')
+    ok = True
+    for lines in code_constants():
+        starts = [i for i, line in enumerate(code) if line == lines[0]]
+        if len(starts) != 1:
+            sys.exit('%s: expected one line: %s' % (path, lines[0]))
+        i = starts[0]
+        j = code.index('};', i)
+        if code[i:j + 1] != lines:
+            ok = False
+            print('%s: wrong value: %s' % (path, lines[0]), file=sys.stderr)
+            code[i:j + 1] = lines
+    if update:
+        with open(path, 'w') as f:
+            f.write('\n'.join(code))
+    elif not ok:
+        sys.exit('%s: run %s --update-code %s' % (path, sys.argv[0], path))
+
+
+if len(sys.argv) == 3 and sys.argv[1] in ('--check-code', '--update-code'):
+    check_or_update_code(sys.argv[2], sys.argv[1] == '--update-code')
+    sys.exit(0)
 
 print("""
 /*

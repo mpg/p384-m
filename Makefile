@@ -28,7 +28,9 @@ $(TESTCLOSED): test-closedbox.c $(TESTLIB) $(TESTDATA) $(HDR)
 $(TESTOPEN): test-openbox.c $(TESTDATA) $(SRC)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< -o $@
 
-$(TESTDATA): gen-test-data.py p256.py
+# Also check that the curve's constants in the code match the generator's.
+$(TESTDATA): gen-test-data.py p256.py $(SRC)
+	python3 $< --check-code $(SRC)
 	python3 $< > $@
 
 all: runtest
