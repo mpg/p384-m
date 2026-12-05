@@ -35,6 +35,37 @@ static void assert_sub(const uint32_t x[8], const uint32_t y[8],
     assert(myc == c);
 }
 
+/* Boundary values for 32-bit add/sub, including the 16-bit halves */
+static const uint32_t addsub_vals[] = {
+    0x00000000, 0x00000001, 0x00007fff, 0x00008000, 0x0000fffe, 0x0000ffff,
+    0x00010000, 0x00010001, 0x7fffffff, 0x80000000, 0x8000ffff, 0xffff0000,
+    0xfffeffff, 0xffff7fff, 0xfffffffe, 0xffffffff,
+};
+
+static void assert_addc_subc(void)
+{
+    const unsigned n = sizeof addsub_vals / sizeof addsub_vals[0];
+
+    for (unsigned i = 0; i < n; i++) {
+        for (unsigned j = 0; j < n; j++) {
+            for (uint32_t c = 0; c <= 1; c++) {
+                const uint32_t x = addsub_vals[i], y = addsub_vals[j];
+                uint32_t z, ret;
+
+                const uint64_t sum = (uint64_t) x + y + c;
+                ret = u32_addc(x, y, &z, c);
+                assert(z == (uint32_t) sum);
+                assert(ret == (uint32_t) (sum >> 32));
+
+                const uint64_t diff = (uint64_t) x - y - c;
+                ret = u32_subc(x, y, &z, c);
+                assert(z == (uint32_t) diff);
+                assert(ret == ((uint64_t) x < (uint64_t) y + c ? 1u : 0u));
+            }
+        }
+    }
+}
+
 static void assert_cmov(void)
 {
     uint32_t z[8];
@@ -733,6 +764,7 @@ int main(void)
     RUN(assert_add(r, s, rps, 0u));
     RUN(assert_sub(r, s, rms, 0u));
     RUN(assert_sub(s, r, smr, 1u));
+    RUN(assert_addc_subc());
     RUN(assert_cmov());
     RUN(assert_ubytes());
 

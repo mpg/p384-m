@@ -118,6 +118,12 @@ static void u256_set32(uint32_t z[8], uint32_t x)
 #define P256M_USE_UINT64_ADDSUB
 #endif
 
+/* For testing only: force the 16-bit fallback in u32_addc() and u32_subc(),
+ * so that it can be tested on hosts that would otherwise use 64-bit add/sub. */
+#if defined(P256M_TEST_NO_UINT64_ADDSUB) && defined(P256M_USE_UINT64_ADDSUB)
+#undef P256M_USE_UINT64_ADDSUB
+#endif
+
 /*
  * 32-bit addition with carry
  *
