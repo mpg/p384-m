@@ -77,7 +77,7 @@ def c_pair(name, r, s):
 
 def print_e(name, h):
     """Print the e value (Montgomery domain) derive from hash h."""
-    e = ecdsa_modint_from_hash(h, p256.n, 256)
+    e = ecdsa_modint_from_hash(h, p256.n, p256.n_bits)
     e_mont = int(e) * top % p256.n
     c_print(name, e_mont)
 

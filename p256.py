@@ -200,7 +200,7 @@ def ecdsa_modint_from_hash(msg_hash, n, nbits):
     # This is Sec1 4.1.3 step 5 or 4.1.4 step 3
     # Subteps 1-3: simplify when nbits is a multiple of 8
     assert(nbits % 8 == 0)
-    use_len = min(32, len(msg_hash))
+    use_len = min(nbits // 8, len(msg_hash))
     msg_hash = msg_hash[:use_len]
     # Substep 4: 2.3.8 says big endian
     e = int.from_bytes(msg_hash, 'big')
