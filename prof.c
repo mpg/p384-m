@@ -7,6 +7,7 @@
  */
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "p256-m.h"
 
@@ -28,6 +29,9 @@ int main(void)
 {
     uint8_t priv[48], pub[96], secret[48], sig[96], hash[32];
     int ret = 0;
+
+    /* any fixed value; an all-zero hash would skip half of verify */
+    memset(hash, 0xa5, sizeof hash);
 
     for (unsigned i = 0; i < TIMES; i++)
     {
