@@ -3,14 +3,14 @@
 #
 # SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
-"""Extract the P-384 curve and test vectors added to p256.py from their sources.
+"""Extract the P-384 curve and test vectors added to ecc.py from their sources.
 
 Usage: python3 -I port/extract-p384-vectors.py DIR
 where DIR holds the files that port/fetch-p384-sources.sh downloads.
 
 Prints the Python code for the P-384 curve, then a line @@VECTORS@@, then the
 code for the test vectors. Each parser is first checked by extracting the
-P-256 data from the same documents and comparing it to p256.py.
+P-256 data from the same documents and comparing it to ecc.py.
 """
 
 import hashlib
@@ -20,7 +20,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-import p256  # noqa: E402
+import ecc  # noqa: E402
 
 
 def rfc6979(text, start, end):
@@ -104,27 +104,27 @@ def main(src):
     c256 = cavp(tcavp, 'P-256', 10)
     c384 = cavp(tcavp, 'P-384', 10)
 
-    # Check each parser on the P-256 data already in p256.py
-    k = p256.tv_ecdsa_rfc6979_key
+    # Check each parser on the P-256 data already in ecc.py
+    k = ecc.tv_ecdsa_rfc6979_key
     assert all(int(a25['key'][f], 16) == k[f] for f in ('x', 'Ux', 'Uy'))
     assert len(a25['sigs']) == len(a26['sigs']) == 10
-    for s, tv in zip(a25['sigs'], p256.tv_ecdsa_rfc6979):
+    for s, tv in zip(a25['sigs'], ecc.tv_ecdsa_rfc6979):
         h = hashlib.new(s['hash'].replace('-', '').lower(), s['msg'].encode())
         assert h.digest() == tv['h']
         assert all(int(s[f], 16) == tv[f] for f in 'krs')
-    c = p256.p256
+    c = ecc.p256
     assert int(g256['Group Prime/Irreducible Polynomial'], 16) == c.p
     assert int(g256['Group Curve b'], 16) == int(c.b)
     assert int(g256['Group Order'], 16) == c.n
     assert (int(g256['gx'], 16), int(g256['gy'], 16)) == (int(c.gx), int(c.gy))
-    assert all(int(e256[f], 16) == v for f, v in p256.tv_ecdh_rfc5903.items())
-    tv = p256.tv_ecdsa_rfc4754
+    assert all(int(e256[f], 16) == v for f, v in ecc.tv_ecdh_rfc5903.items())
+    tv = ecc.tv_ecdsa_rfc4754
     assert all(int(d256[f], 16) == tv[f] for f in ('w', 'gwx', 'gwy', 'k', 'r', 's'))
     assert d256['h'] == tv['h']
     M = [('ox', 'QCAVSx'), ('oy', 'QCAVSy'), ('d', 'dIUT'),
          ('Qx', 'QIUTx'), ('Qy', 'QIUTy'), ('Z', 'ZIUT')]
     assert len(c256) == len(c384) == 10
-    for d, tv in zip(c256, p256.tv_ecdh_nist):
+    for d, tv in zip(c256, ecc.tv_ecdh_nist):
         assert all(int(d[f], 16) == tv[k] for k, f in M)
     # The P-384 sections must agree with each other
     assert g384['Group Prime/Irreducible Polynomial'] == d384['p']

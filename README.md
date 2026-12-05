@@ -435,7 +435,7 @@ A self-contained, straightforward, pure-Python implementation was first
 produced as a warm-up and to help check intermediate values. Test vectors from
 various sources are embedded and used to validate the implementation.
 
-This implementation, `p256.py`, is used by a second Python script,
+This implementation, `ecc.py`, is used by a second Python script,
 `gen-test-data.py`, to generate additional data for both positive and negative
 testing, available from a C header file, that is then used by the closed-box
 and open-box test programs.

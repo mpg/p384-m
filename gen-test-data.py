@@ -19,7 +19,7 @@ import math
 import random
 import sys
 
-from p256 import (ModInt, p256, p256_tvs, p384, p384_tvs,
+from ecc import (ModInt, p256, p256_tvs, p384, p384_tvs,
                   ecdsa_modint_from_hash, EcdsaSigner)
 
 # The curve that p256-m.c implements, and its test vectors

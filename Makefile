@@ -29,7 +29,7 @@ $(TESTOPEN): test-openbox.c $(TESTDATA) $(SRC)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< -o $@
 
 # Also check that the curve's constants in the code match the generator's.
-$(TESTDATA): gen-test-data.py p256.py $(SRC)
+$(TESTDATA): gen-test-data.py ecc.py $(SRC)
 	python3 $< --check-code $(SRC)
 	python3 $< > $@
 
