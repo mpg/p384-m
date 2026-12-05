@@ -141,7 +141,11 @@ details, see `sizes.sh`.
 - Cleaning up secret values from the stack before returning from a function.
 - The code has no dependency on libc functions or the toolchain's runtime
   library (such as helpers for long multiply); this can be checked for the
-Arm-GCC toolchain with the `deps.sh` script.
+Arm-GCC toolchain with the `deps.sh` script. Note: recent versions of GCC turn
+some loops into calls to `memset()`, `memcpy()` or `memmove()`, even with
+`-Os`; to avoid that, compile with `-fno-tree-loop-distribute-patterns` (which
+the figures above use). Otherwise, those functions need to be provided (as
+GCC requires anyway of freestanding environments). Clang doesn't need this.
 
 **What's excluded:**
 
