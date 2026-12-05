@@ -2,6 +2,7 @@
  * On-target benchmark program for p384-m using Mbed OS.
  */
 #include "mbed.h"
+#include <string.h>
 
 extern "C" {
 #include "p384-m.h"
@@ -32,7 +33,10 @@ int total_ms = 0;
 
 int main()
 {
-    uint8_t priv[32], pub[64], secret[32], sig[64], hash[32];
+    uint8_t priv[48], pub[96], secret[48], sig[96], hash[32];
+
+    /* any fixed value; an all-zero hash would skip half of verify */
+    memset(hash, 0xa5, sizeof hash);
 
     puts("\np384-m benchmark");
     TIMEIT("Keygen", p384_gen_keypair(priv, pub));
