@@ -53,7 +53,7 @@ static void zeroize(void *d, size_t n)
  * Operations on fixed-width unsigned integers
  *
  * Represented using 32-bit limbs, least significant limb first.
- * That is: x = x[0] + 2^32 x[1] + ... + 2^224 x[7] for 256-bit.
+ * That is: x = x[0] + 2^32 x[1] + ... + 2^(BITS-32) x[LIMBS-1].
  *
  **********************************************************************/
 
@@ -69,7 +69,7 @@ static void zeroize(void *d, size_t n)
 #define LIMBS_EXT   (LIMBS + 1)
 
 /*
- * 256-bit set to 32-bit value
+ * BITS-bit set to 32-bit value
  *
  * in: x in [0, 2^32)
  * out: z = x
@@ -161,12 +161,12 @@ static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
 }
 
 /*
- * 256-bit addition
+ * BITS-bit addition
  *
- * in: x, y in [0, 2^256)
- * out: z = (x + y) mod 2^256
- * ret: c = (x + y) div 2^256
- * That is, z + c * 2^256 = x + y (and c is either 0 or 1)
+ * in: x, y in [0, 2^BITS)
+ * out: z = (x + y) mod 2^BITS
+ * ret: c = (x + y) div 2^BITS
+ * That is, z + c * 2^BITS = x + y (and c is either 0 or 1)
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
@@ -208,12 +208,12 @@ static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
 }
 
 /*
- * 256-bit subtraction
+ * BITS-bit subtraction
  *
- * in: x, y in [0, 2^256)
- * out: z = (x - y) mod 2^256
+ * in: x, y in [0, 2^BITS)
+ * out: z = (x - y) mod 2^BITS
  * ret: c = 0 if x >= y, 1 otherwise
- * That is, z = c * 2^256 + x - y
+ * That is, z = c * 2^BITS + x - y
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
@@ -230,9 +230,9 @@ static uint32_t u256_sub(uint32_t z[LIMBS],
 }
 
 /*
- * 256-bit conditional assignment
+ * BITS-bit conditional assignment
  *
- * in: x in [0, 2^256)
+ * in: x in [0, 2^BITS)
  *     c in [0, 1]
  * out: z = x if c == 1, z unchanged otherwise
  *
@@ -247,10 +247,10 @@ static void u256_cmov(uint32_t z[LIMBS], const uint32_t x[LIMBS], uint32_t c)
 }
 
 /*
- * 256-bit compare for equality
+ * BITS-bit compare for equality
  *
- * in: x in [0, 2^256)
- *     y in [0, 2^256)
+ * in: x in [0, 2^BITS)
+ *     y in [0, 2^BITS)
  * ret: 0 if x == y, unspecified non-zero otherwise
  */
 static uint32_t u256_diff(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -263,9 +263,9 @@ static uint32_t u256_diff(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 }
 
 /*
- * 256-bit compare to zero
+ * BITS-bit compare to zero
  *
- * in: x in [0, 2^256)
+ * in: x in [0, 2^BITS)
  * ret: 0 if x == 0, unspecified non-zero otherwise
  */
 static uint32_t u256_diff0(const uint32_t x[LIMBS])
@@ -455,14 +455,14 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
 #endif /* MULADD64_ASM */
 
 /*
- * 288 + 32 x 256 -> 288-bit multiply and add
+ * (BITS+32) + 32 x BITS -> (BITS+32)-bit multiply and add
  *
  * in: x in [0, 2^32)
- *     y in [0, 2^256)
- *     z in [0, 2^288)
- * out: z_out = (z_in + x * y) mod 2^288
- * ret: c     = (z_in + x * y) div 2^288
- * That is, z_out + c * 2^288 = z_in + x * y
+ *     y in [0, 2^BITS)
+ *     z in [0, 2^(BITS+32))
+ * out: z_out = (z_in + x * y) mod 2^(BITS+32)
+ * ret: c     = (z_in + x * y) div 2^(BITS+32)
+ * That is, z_out + c * 2^(BITS+32) = z_in + x * y
  *
  * Note: as a memory area, z must be either equal to y, or not overlap.
  *
@@ -504,12 +504,12 @@ static uint32_t u288_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
 }
 
 /*
- * 288-bit in-place right shift by 32 bits
+ * (BITS+32)-bit in-place right shift by 32 bits
  *
- * in: z in [0, 2^288)
+ * in: z in [0, 2^(BITS+32))
  *     c in [0, 2^32)
- * out: z_out = z_in div 2^32 + c * 2^256
- *            = (z_in + c * 2^288) div 2^32
+ * out: z_out = z_in div 2^32 + c * 2^BITS
+ *            = (z_in + c * 2^(BITS+32)) div 2^32
  *
  * This is a helper for Montgomery multiplication.
  */
@@ -522,10 +522,10 @@ static void u288_rshift32(uint32_t z[LIMBS_EXT], uint32_t c)
 }
 
 /*
- * 256-bit import from big-endian bytes
+ * BITS-bit import from big-endian bytes
  *
- * in: p = p0, ..., p31
- * out: z = p0 * 2^248 + p1 * 2^240 + ... + p30 * 2^8 + p31
+ * in: p = p0, ..., p(BYTES-1)
+ * out: z = p0 * 2^(BITS-8) + p1 * 2^(BITS-16) + ... + p(BYTES-1)
  */
 static void u256_from_bytes(uint32_t z[LIMBS], const uint8_t p[BYTES])
 {
@@ -539,11 +539,11 @@ static void u256_from_bytes(uint32_t z[LIMBS], const uint8_t p[BYTES])
 }
 
 /*
- * 256-bit export to big-endian bytes
+ * BITS-bit export to big-endian bytes
  *
- * in: z in [0, 2^256)
- * out: p = p0, ..., p31 such that
- *      z = p0 * 2^248 + p1 * 2^240 + ... + p30 * 2^8 + p31
+ * in: z in [0, 2^BITS)
+ * out: p = p0, ..., p(BYTES-1) such that
+ *      z = p0 * 2^(BITS-8) + p1 * 2^(BITS-16) + ... + p(BYTES-1)
  */
 static void u256_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
 {
@@ -558,10 +558,10 @@ static void u256_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
 
 /**********************************************************************
  *
- * Operations modulo a 256-bit prime m
+ * Operations modulo a BITS-bit prime m
  *
  * These are done in the Montgomery domain, that is x is represented by
- *  x * 2^256 mod m
+ *  x * 2^BITS mod m
  * Numbers need to be converted to that domain before computations,
  * and back from it afterwards.
  *
@@ -581,8 +581,8 @@ static void u256_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
 /*
  * Data associated to a modulus for Montgomery operations.
  *
- * m in [0, 2^256) - the modulus itself, must be odd
- * R2 = 2^512 mod m
+ * m in [0, 2^BITS) - the modulus itself, must be odd
+ * R2 = 2^(2*BITS) mod m
  * ni = -m^-1 mod 2^32
  */
 typedef struct {
@@ -600,7 +600,7 @@ static const m256_mod p256_p = {
         0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00000000,
         0x00000000, 0x00000000, 0x00000001, 0xFFFFFFFF,
     },
-    {   /* 2^512 mod p */
+    {   /* 2^(2*BITS) mod p */
         0x00000003, 0x00000000, 0xffffffff, 0xfffffffb,
         0xfffffffe, 0xffffffff, 0xfffffffd, 0x00000004,
     },
@@ -615,7 +615,7 @@ static const m256_mod p256_n = {
         0xFC632551, 0xF3B9CAC2, 0xA7179E84, 0xBCE6FAAD,
         0xFFFFFFFF, 0xFFFFFFFF, 0x00000000, 0xFFFFFFFF,
     },
-    {   /* 2^512 mod n */
+    {   /* 2^(2*BITS) mod n */
         0xbe79eea2, 0x83244c95, 0x49bd6fa6, 0x4699799c,
         0x2b6bec59, 0x2845b239, 0xf3d95620, 0x66e12d94,
     },
@@ -639,7 +639,7 @@ static void m256_add(uint32_t z[LIMBS],
     uint32_t carry_add = u256_add(z, x, y);
     uint32_t carry_sub = u256_sub(r, z, mod->m);
     /* Need to subract m if:
-     *      x+y >= 2^256 > m (that is, carry_add == 1)
+     *      x+y >= 2^BITS > m (that is, carry_add == 1)
      *   OR z >= m (that is, carry_sub == 0) */
     uint32_t use_sub = carry_add | (1 - carry_sub);
     u256_cmov(z, r, use_sub);
@@ -676,7 +676,7 @@ static void m256_sub(uint32_t z[LIMBS],
     uint32_t carry = u256_sub(z, x, y);
     (void) u256_add(r, z, mod->m);
     /* Need to add m if and only if x < y, that is carry == 1.
-     * In that case z is in [2^256 - m + 1, 2^256 - 1], so the
+     * In that case z is in [2^BITS - m + 1, 2^BITS - 1], so the
      * addition will have a carry as well, which cancels out. */
     u256_cmov(z, r, carry);
 }
@@ -700,7 +700,7 @@ static void m256_sub_p(uint32_t z[LIMBS],
  *
  * in: x, y in [0, m)
  *     mod must point to a valid m256_mod structure
- * out: z = (x * y) / 2^256 mod m, in [0, m)
+ * out: z = (x * y) / 2^BITS mod m, in [0, m)
  *
  * Note: as a memory area, z may overlap with x or y.
  */
@@ -710,7 +710,7 @@ static void m256_mul(uint32_t z[LIMBS],
 {
     /*
      * Algorithm 14.36 in Handbook of Applied Cryptography with:
-     * b = 2^32, n = 8, R = 2^256
+     * b = 2^32, n = LIMBS, R = 2^BITS
      */
     uint32_t m_prime = mod->ni;
     uint32_t a[LIMBS_EXT];
@@ -740,7 +740,7 @@ static void m256_mul(uint32_t z[LIMBS],
  * Montgomery modular multiplication modulo p.
  *
  * in: x, y in [0, p)
- * out: z = (x * y) / 2^256 mod p, in [0, p)
+ * out: z = (x * y) / 2^BITS mod p, in [0, p)
  *
  * Note: as a memory area, z may overlap with x or y.
  */
@@ -755,7 +755,7 @@ static void m256_mul_p(uint32_t z[LIMBS],
  *
  * in: z in [0, m)
  *     mod must point to a valid m256_mod structure
- * out: z_out = z_in * 2^256 mod m, in [0, m)
+ * out: z_out = z_in * 2^BITS mod m, in [0, m)
  */
 static void m256_prep(uint32_t z[LIMBS], const m256_mod *mod)
 {
@@ -767,8 +767,8 @@ static void m256_prep(uint32_t z[LIMBS], const m256_mod *mod)
  *
  * in: z in [0, m)
  *     mod must point to a valid m256_mod structure
- * out: z_out = z_in / 2^256 mod m, in [0, m)
- * That is, z_in was z_actual * 2^256 mod m, and z_out is z_actual
+ * out: z_out = z_in / 2^BITS mod m, in [0, m)
+ * That is, z_in was z_actual * 2^BITS mod m, and z_out is z_actual
  */
 static void m256_done(uint32_t z[LIMBS], const m256_mod *mod)
 {
@@ -782,7 +782,7 @@ static void m256_done(uint32_t z[LIMBS], const m256_mod *mod)
  *
  * in: x in [0, 2^32)
  *     mod must point to a valid m256_mod structure
- * out: z = x * 2^256 mod m, in [0, m)
+ * out: z = x * 2^BITS mod m, in [0, m)
  * That is, z is set to the image of x in the Montgomery domain.
  */
 static void m256_set32(uint32_t z[LIMBS], uint32_t x, const m256_mod *mod)
@@ -797,10 +797,10 @@ static void m256_set32(uint32_t z[LIMBS], uint32_t x, const m256_mod *mod)
  * in: x in [0, m)
  *     mod must point to a valid m256_mod structure
  *     such that mod->m % 2^32 >= 2, assumed to be public.
- * out: z = x^-1 * 2^512 mod m if x != 0,
+ * out: z = x^-1 * 2^(2*BITS) mod m if x != 0,
  *      z = 0 if x == 0
- * That is, if x = x_actual    * 2^256 mod m, then
- *             z = x_actual^-1 * 2^256 mod m
+ * That is, if x = x_actual    * 2^BITS mod m, then
+ *             z = x_actual^-1 * 2^BITS mod m
  *
  * Note: as a memory area, z may overlap with x.
  */
@@ -843,9 +843,9 @@ static void m256_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
 /*
  * Import modular integer from bytes to Montgomery domain
  *
- * in: p = p0, ..., p31
+ * in: p = p0, ..., p(BYTES-1)
  *     mod must point to a valid m256_mod structure
- * out: z = (p0 * 2^248 + ... + p31) * 2^256 mod m, in [0, m)
+ * out: z = (p0 * 2^(BITS-8) + ... + p(BYTES-1)) * 2^BITS mod m, in [0, m)
  *      z may be incorrect and must be discarded when -1 is returned.
  * ret: 0 if the number was already in [0, m), or -1.
  */
@@ -866,10 +866,10 @@ static int m256_from_bytes(uint32_t z[LIMBS],
 /*
  * Export modular integer from Montgomery domain to bytes
  *
- * in: z in [0, 2^256)
+ * in: z in [0, 2^BITS)
  *     mod must point to a valid m256_mod structure
- * out: p = p0, ..., p31 such that
- *      z = (p0 * 2^248 + ... + p31) * 2^256 mod m
+ * out: p = p0, ..., p(BYTES-1) such that
+ *      z = (p0 * 2^(BITS-8) + ... + p(BYTES-1)) * 2^BITS mod m
  */
 static void m256_to_bytes(uint8_t p[BYTES],
                           const uint32_t z[LIMBS], const m256_mod *mod)
@@ -918,7 +918,7 @@ static void m256_to_bytes(uint8_t p[BYTES],
  *  y^2 = x^3 - 3*x + b
  * Compared to the standard, this is converted to the Montgomery domain.
  */
-static const uint32_t p256_b[LIMBS] = { /* b * 2^256 mod p */
+static const uint32_t p256_b[LIMBS] = { /* b * 2^BITS mod p */
     0x29c4bddf, 0xd89cdf62, 0x78843090, 0xacf005cd,
     0xf7212ed6, 0xe5a220ab, 0x04874834, 0xdc30061d,
 };
@@ -927,11 +927,11 @@ static const uint32_t p256_b[LIMBS] = { /* b * 2^256 mod p */
  * The curve's conventional base point G.
  * Compared to the standard, coordinates converted to the Montgomery domain.
  */
-static const uint32_t p256_gx[LIMBS] = { /* G_x * 2^256 mod p */
+static const uint32_t p256_gx[LIMBS] = { /* G_x * 2^BITS mod p */
     0x18a9143c, 0x79e730d4, 0x5fedb601, 0x75ba95fc,
     0x77622510, 0x79fb732b, 0xa53755c6, 0x18905f76,
 };
-static const uint32_t p256_gy[LIMBS] = { /* G_y * 2^256 mod p */
+static const uint32_t p256_gy[LIMBS] = { /* G_y * 2^BITS mod p */
     0xce95560a, 0xddf25357, 0xba19e45c, 0x8b4ab8e4,
     0xdd21f325, 0xd2e88688, 0x25885d85, 0x8571ff18,
 };
@@ -1129,7 +1129,7 @@ static void point_add_or_double_leaky(
 /*
  * Import curve point from bytes
  *
- * in: p = (x, y) concatenated, fixed-width 256-bit big-endian integers
+ * in: p = (x, y) concatenated, fixed-width BITS-bit big-endian integers
  * out: x, y in Montgomery domain
  *      x and y are unspecified and must be discarded if returning non-zero.
  * ret: 0 if x and y are both in [0, p)
@@ -1157,7 +1157,7 @@ static int point_from_bytes(uint32_t x[LIMBS], uint32_t y[LIMBS],
  *
  * in: x, y affine coordinates of a point (Montgomery domain)
  *     must be on the curve and not 0
- * out: p = (x, y) concatenated, fixed-width 256-bit big-endian integers
+ * out: p = (x, y) concatenated, fixed-width BITS-bit big-endian integers
  */
 static void point_to_bytes(uint8_t p[2 * BYTES],
                            const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -1217,26 +1217,26 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
     u256_cmov(ry, py_neg, negate);
 
     /*
-     * For any odd number s_odd = b255 ... b1 1, we have
-     *      s_odd = 2^255 + 2^254 sbit(b255) + ... + 2 sbit(b2) + sbit(b1)
+     * Let k = BITS - 1. For any odd number s_odd = bk ... b1 1, we have
+     *      s_odd = 2^k + 2^(k-1) sbit(bk) + ... + 2 sbit(b2) + sbit(b1)
      * writing
      *      sbit(b) = 2 * b - 1 = b ? 1 : -1
      *
      * Use that to compute s_odd * P' by repeating R = 2 * R +- P':
-     *      s_odd * P' = 2 * ( ... (2 * P' + sbit(b255) P') ... ) + sbit(b1) P'
+     *      s_odd * P' = 2 * ( ... (2 * P' + sbit(bk) P') ... ) + sbit(b1) P'
      *
      * The loop invariant is that when beginning an iteration we have
      *      R = s_i P'
      * with
-     *      s_i = 2^(255-i) + 2^(254-i) sbit(b_255) + ...
-     * where the sum has 256 - i terms.
+     *      s_i = 2^(k-i) + 2^(k-1-i) sbit(bk) + ...
+     * where the sum has k + 1 - i terms.
      *
      * When updating R we need to make sure the input to point_add() is
      * neither 0 not +-P'. Since that input is 2 s_i P', it is sufficient to
      * see that 1 < 2 s_i < n-1. The lower bound is obvious since s_i is a
      * positive integer, and for the upper bound we distinguish three cases.
      *
-     * If i > 1, then s_i < 2^254, so 2 s_i < 2^255 < n-1.
+     * If i > 1, then s_i < 2^(k-1), so 2 s_i < 2^k < n-1.
      * Otherwise, i == 1 and we have 2 s_i = s_odd - sbit(b1).
      *      If s_odd <= n-4, then 2 s_1 <= n-3.
      *      Otherwise, s_odd = n-2, and for this curve's value of n,
@@ -1260,8 +1260,8 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
 /*
  * Scalar import from big-endian bytes
  *
- * in: p = p0, ..., p31
- * out: s = p0 * 2^248 + p1 * 2^240 + ... + p30 * 2^8 + p31
+ * in: p = p0, ..., p(BYTES-1)
+ * out: s = p0 * 2^(BITS-8) + p1 * 2^(BITS-16) + ... + p(BYTES-1)
  * ret: 0 if s in [1, n-1],
  *            -1 otherwise.
  */
@@ -1388,7 +1388,7 @@ cleanup:
 /*
  * Reduction mod n of a small number
  *
- * in: x in [0, 2^256)
+ * in: x in [0, 2^BITS)
  * out: x_out = x_in mod n in [0, n)
  */
 static void ecdsa_m256_mod_n(uint32_t x[LIMBS])
@@ -1403,8 +1403,8 @@ static void ecdsa_m256_mod_n(uint32_t x[LIMBS])
  *
  * in: h = h0, ..., h_hlen
  *     hlen the length of h in bytes
- * out: z = (h0 * 2^l-8 + ... + h_l) * 2^256 mod n
- *      with l = min(32, hlen)
+ * out: z = (h0 * 2^l-8 + ... + h_l) * 2^BITS mod n
+ *      with l = min(BYTES, hlen)
  *
  * Note: in [SEC1] this is step 5 of 4.1.3 (sign) or step 3 or 4.1.4 (verify),
  * with obvious simplications since n's bit-length is a multiple of 8.
