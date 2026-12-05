@@ -10,9 +10,11 @@ set -eu
 SRC=p256-m.c
 CFLAGS_COMMON="-Werror --std=c99 -fomit-frame-pointer -mthumb $SRC"
 
+# Prevent GCC from turning loops into calls to memset() and friends,
+# see "Code size" in README.md
 gcc() {
     arm-none-eabi-gcc -Wall -Wextra -pedantic \
-        -Os $CFLAGS_COMMON "$@"
+        -Os -fno-tree-loop-distribute-patterns $CFLAGS_COMMON "$@"
 }
 
 clang() {
