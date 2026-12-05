@@ -1,6 +1,9 @@
 How to build and run the p256-m benchmark on Mbed-enabled targets
 =================================================================
 
+**Legacy:** this project relies on Mbed OS and Mbed CLI, which have reached
+end-of-life. It is kept for reference but is no longer maintained or tested.
+
 First time
 ----------
 

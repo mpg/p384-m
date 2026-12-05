@@ -196,6 +196,10 @@ platforms. (The effect is much less important on the Cortex-A7 core.)
 
 For details, see `bench.sh`, `benchmark.c` and `on-target-benchmark/`.
 
+_Note_: these figures were measured in 2020. The `on-target-*` projects that
+were used for that rely on Mbed OS, which has since reached end-of-life, so
+they're no longer maintained, and the figures are not kept up to date.
+
 ## Comparison with other implementations
 
 The most relevant/convenient implementation for comparisons is
@@ -208,6 +212,9 @@ comparisons less convenient.
 The scripts used for TinyCrypt measurements are available in [this
 branch](https://github.com/mpg/tinycrypt/tree/measurements), based on version
 0.2.8.
+
+The runtime performance figures below were measured in 2020 on boards running
+Mbed OS (see the note in the previous section).
 
 **Code size**
 
@@ -447,7 +454,8 @@ Tests are run on the following platforms:
 - `make` on Arm v7-A (Raspberry Pi 2) tests the Arm-DSP assembly version (with
   Clang).
 - `on-target-*box` on boards based on Cortex-M0 and M4 cores test both
-  assembly versions (with GCC).
+  assembly versions (with GCC). (Legacy: these rely on Mbed OS, which has
+reached end-of-life.)
 
 In addition:
 
