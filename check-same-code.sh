@@ -25,8 +25,6 @@
 
 set -eu
 
-FILES='p256-m.c p256-m.h entry.c'
-
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
     echo "Usage: $0 <base-rev> [<rev>]" >&2
     exit 2
@@ -35,14 +33,26 @@ fi
 TOP=$(git rev-parse --show-toplevel)
 TMP=$(mktemp -d)
 
-# Extract FILES from a revision ("" for the working tree) into a directory.
+# Extract the library and entry.c from a revision ("" for the working tree)
+# into a directory, and record the library's name there. The library was
+# renamed from p256-m to p384-m: accept either, so that the rename itself can
+# be checked.
 extract() {
     mkdir "$2"
-    if [ -z "$1" ]; then
-        (cd "$TOP" && cp $FILES "$2")
-    else
-        git -C "$TOP" archive --format=tar "$1" -- $FILES | tar -x -C "$2"
-    fi
+    for LIB in p384-m p256-m; do
+        if [ -z "$1" ]; then
+            [ -e "$TOP/$LIB.c" ] || continue
+            (cd "$TOP" && cp $LIB.c $LIB.h entry.c "$2")
+        else
+            git -C "$TOP" cat-file -e "$1:$LIB.c" 2>/dev/null || continue
+            git -C "$TOP" archive --format=tar "$1" -- $LIB.c $LIB.h entry.c |
+                tar -x -C "$2"
+        fi
+        echo $LIB > "$2/LIB"
+        return
+    done
+    echo "$0: no p384-m.c or p256-m.c in ${1:-the working tree}" >&2
+    exit 1
 }
 
 BASE=$(git -C "$TOP" rev-parse --verify "$1^{commit}")
@@ -89,7 +99,8 @@ host-clang-ctvalgrind|clang $HOST_COMMON -DCT_VALGRIND|
 build() {
     (
         cd "$1"
-        $CC p256-m.c entry.c -Wl,--entry=p256_entry -o "$NAME.elf"
+        LIB=$(cat LIB)  # entry.c defines p256_entry() or p384_entry()
+        $CC $LIB.c entry.c -Wl,--entry=${LIB%-m}_entry -o "$NAME.elf"
         "${PFX}objcopy" -O binary "$NAME.elf" "$NAME.img"
         # name, size, VMA, LMA and flags of each section, without file name
         "${PFX}objdump" -h "$NAME.elf" | sed '1,/^Sections:/d' > "$NAME.sec"
