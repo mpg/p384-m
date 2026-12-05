@@ -586,8 +586,8 @@ static void u256_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
  * ni = -m^-1 mod 2^32
  */
 typedef struct {
-    uint32_t m[8];
-    uint32_t R2[8];
+    uint32_t m[LIMBS];
+    uint32_t R2[LIMBS];
     uint32_t ni;
 }
 m256_mod;
@@ -631,11 +631,11 @@ static const m256_mod p256_n = {
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_add(uint32_t z[8],
-                     const uint32_t x[8], const uint32_t y[8],
+static void m256_add(uint32_t z[LIMBS],
+                     const uint32_t x[LIMBS], const uint32_t y[LIMBS],
                      const m256_mod *mod)
 {
-    uint32_t r[8];
+    uint32_t r[LIMBS];
     uint32_t carry_add = u256_add(z, x, y);
     uint32_t carry_sub = u256_sub(r, z, mod->m);
     /* Need to subract m if:
@@ -653,8 +653,8 @@ static void m256_add(uint32_t z[8],
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_add_p(uint32_t z[8],
-                       const uint32_t x[8], const uint32_t y[8])
+static void m256_add_p(uint32_t z[LIMBS],
+                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     m256_add(z, x, y, &p256_p);
 }
@@ -668,11 +668,11 @@ static void m256_add_p(uint32_t z[8],
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_sub(uint32_t z[8],
-                     const uint32_t x[8], const uint32_t y[8],
+static void m256_sub(uint32_t z[LIMBS],
+                     const uint32_t x[LIMBS], const uint32_t y[LIMBS],
                      const m256_mod *mod)
 {
-    uint32_t r[8];
+    uint32_t r[LIMBS];
     uint32_t carry = u256_sub(z, x, y);
     (void) u256_add(r, z, mod->m);
     /* Need to add m if and only if x < y, that is carry == 1.
@@ -689,8 +689,8 @@ static void m256_sub(uint32_t z[8],
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static void m256_sub_p(uint32_t z[8],
-                       const uint32_t x[8], const uint32_t y[8])
+static void m256_sub_p(uint32_t z[LIMBS],
+                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     m256_sub(z, x, y, &p256_p);
 }
@@ -704,8 +704,8 @@ static void m256_sub_p(uint32_t z[8],
  *
  * Note: as a memory area, z may overlap with x or y.
  */
-static void m256_mul(uint32_t z[8],
-                     const uint32_t x[8], const uint32_t y[8],
+static void m256_mul(uint32_t z[LIMBS],
+                     const uint32_t x[LIMBS], const uint32_t y[LIMBS],
                      const m256_mod *mod)
 {
     /*
@@ -713,13 +713,13 @@ static void m256_mul(uint32_t z[8],
      * b = 2^32, n = 8, R = 2^256
      */
     uint32_t m_prime = mod->ni;
-    uint32_t a[9];
+    uint32_t a[LIMBS_EXT];
 
-    for (unsigned i = 0; i < 9; i++) {
+    for (unsigned i = 0; i < LIMBS_EXT; i++) {
         a[i] = 0;
     }
 
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         /* the "mod 2^32" is implicit from the type */
         uint32_t u = (a[0] + x[i] * y[0]) * m_prime;
 
@@ -730,7 +730,7 @@ static void m256_mul(uint32_t z[8],
     }
 
     /* a = a > m ? a - m : a */
-    uint32_t carry_add = a[8];  // 0 or 1 since a < 2m, see HAC Note 14.37
+    uint32_t carry_add = a[LIMBS];  // 0 or 1 since a < 2m, see HAC Note 14.37
     uint32_t carry_sub = u256_sub(z, a, mod->m);
     uint32_t use_sub = carry_add | (1 - carry_sub);     // see m256_add()
     u256_cmov(z, a, 1 - use_sub);
@@ -744,8 +744,8 @@ static void m256_mul(uint32_t z[8],
  *
  * Note: as a memory area, z may overlap with x or y.
  */
-static void m256_mul_p(uint32_t z[8],
-                       const uint32_t x[8], const uint32_t y[8])
+static void m256_mul_p(uint32_t z[LIMBS],
+                       const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     m256_mul(z, x, y, &p256_p);
 }
@@ -757,7 +757,7 @@ static void m256_mul_p(uint32_t z[8],
  *     mod must point to a valid m256_mod structure
  * out: z_out = z_in * 2^256 mod m, in [0, m)
  */
-static void m256_prep(uint32_t z[8], const m256_mod *mod)
+static void m256_prep(uint32_t z[LIMBS], const m256_mod *mod)
 {
     m256_mul(z, z, mod->R2, mod);
 }
@@ -770,9 +770,9 @@ static void m256_prep(uint32_t z[8], const m256_mod *mod)
  * out: z_out = z_in / 2^256 mod m, in [0, m)
  * That is, z_in was z_actual * 2^256 mod m, and z_out is z_actual
  */
-static void m256_done(uint32_t z[8], const m256_mod *mod)
+static void m256_done(uint32_t z[LIMBS], const m256_mod *mod)
 {
-    uint32_t one[8];
+    uint32_t one[LIMBS];
     u256_set32(one, 1);
     m256_mul(z, z, one, mod);
 }
@@ -785,7 +785,7 @@ static void m256_done(uint32_t z[8], const m256_mod *mod)
  * out: z = x * 2^256 mod m, in [0, m)
  * That is, z is set to the image of x in the Montgomery domain.
  */
-static void m256_set32(uint32_t z[8], uint32_t x, const m256_mod *mod)
+static void m256_set32(uint32_t z[LIMBS], uint32_t x, const m256_mod *mod)
 {
     u256_set32(z, x);
     m256_prep(z, mod);
@@ -804,7 +804,7 @@ static void m256_set32(uint32_t z[8], uint32_t x, const m256_mod *mod)
  *
  * Note: as a memory area, z may overlap with x.
  */
-static void m256_inv(uint32_t z[8], const uint32_t x[8],
+static void m256_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
                      const m256_mod *mod)
 {
     /*
@@ -816,7 +816,7 @@ static void m256_inv(uint32_t z[8], const uint32_t x[8],
      * Use plain right-to-left binary exponentiation;
      * branches are OK as the exponent is not a secret.
      */
-    uint32_t bitval[8];
+    uint32_t bitval[LIMBS];
     u256_cmov(bitval, x, 1);    /* copy x before writing to z */
 
     m256_set32(z, 1, mod);
@@ -832,7 +832,7 @@ static void m256_inv(uint32_t z[8], const uint32_t x[8],
             limb >>= 1;
         }
 
-        if (i == 7)
+        if (i == LIMBS - 1)
             break;
 
         i++;
@@ -849,12 +849,12 @@ static void m256_inv(uint32_t z[8], const uint32_t x[8],
  *      z may be incorrect and must be discarded when -1 is returned.
  * ret: 0 if the number was already in [0, m), or -1.
  */
-static int m256_from_bytes(uint32_t z[8],
-                           const uint8_t p[32], const m256_mod *mod)
+static int m256_from_bytes(uint32_t z[LIMBS],
+                           const uint8_t p[BYTES], const m256_mod *mod)
 {
     u256_from_bytes(z, p);
 
-    uint32_t t[8];
+    uint32_t t[LIMBS];
     uint32_t lt_m = u256_sub(t, z, mod->m);
     if (lt_m != 1)
         return -1;
@@ -871,10 +871,10 @@ static int m256_from_bytes(uint32_t z[8],
  * out: p = p0, ..., p31 such that
  *      z = (p0 * 2^248 + ... + p31) * 2^256 mod m
  */
-static void m256_to_bytes(uint8_t p[32],
-                          const uint32_t z[8], const m256_mod *mod)
+static void m256_to_bytes(uint8_t p[BYTES],
+                          const uint32_t z[LIMBS], const m256_mod *mod)
 {
-    uint32_t zi[8];
+    uint32_t zi[LIMBS];
     u256_cmov(zi, z, 1);
     m256_done(zi, mod);
 
