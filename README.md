@@ -337,11 +337,15 @@ Tests are run on the following platforms:
 - `make` on x64 tests the pure-C version without `MUL64_IS_CONSTANT_TIME`
   (with Clang).
 - `./consttime.sh` on x64 tests both pure-C versions (with Clang).
+- `./qemu-tests.sh` tests both assembly versions on emulated cores (with GCC
+  and Clang): the version without DSP on Cortex-M0 and M3, and the version
+with DSP on Cortex-M4 (bare-metal, with QEMU's semihosting) and Cortex-A7 (in
+Arm and Thumb state, in Linux user mode).
 
-The assembly versions haven't been run with p384-m yet: they're unchanged from
-p256-m, which tested them with `make` on Arm v7-A (Raspberry Pi 2, with Clang)
-and with `on-target-*box` on boards based on Cortex-M0 and M4 cores (with GCC;
-legacy: these rely on Mbed OS, which has reached end-of-life).
+p256-m also ran its tests on real hardware: with `make` on Arm v7-A (Raspberry
+Pi 2), and with `on-target-*box` on boards based on Cortex-M0 and M4 cores.
+That hasn't been done with p384-m (and the `on-target-*` projects rely on Mbed
+OS, which has reached end-of-life).
 
 In addition:
 
