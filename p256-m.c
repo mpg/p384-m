@@ -593,6 +593,30 @@ typedef struct {
 mN_mod;
 
 /*
+ * Assumptions on the curve
+ *
+ * The curve's constants are p and n below, and b and G in the points section.
+ * The code relies on the following properties of the curve, which
+ * check_curve() in gen-test-data.py checks for each item:
+ *
+ * - p and n are odd primes, with p % 2^32 >= 2 and n % 2^32 >= 2:
+ *   see the assumptions on m above.
+ * - p and n are both exactly BITS bits long, and BITS is a multiple of 32.
+ *   So they fit in LIMBS limbs, and n's byte length is that of the scalars
+ *   and of the truncated hash in ecdsa_mN_from_hash(). Also, 2^BITS < 2n, so
+ *   one conditional subtraction of n reduces any BITS-bit integer, which
+ *   ecdsa_mN_mod_n() relies on; and n > 2^(BITS-1) + 1, which the proof in
+ *   scalar_mult() relies on.
+ * - The curve is a short Weierstrass curve y^2 = x^3 + a x + b over GF(p),
+ *   with a = -3, which point_double() relies on, and b != 0, so that (0, 0)
+ *   is not on the curve and can represent 0 (see the points section).
+ * - The cofactor is 1: n is the number of points on the curve, so every
+ *   point other than 0 has order n. So checking that a point is on the curve
+ *   (point_from_bytes()) is all the validation it needs, and multiples of a
+ *   point repeat only modulo n, which scalar_mult() relies on.
+ */
+
+/*
  * Data for Montgomery operations modulo the curve's p
  */
 static const mN_mod p256_p = {

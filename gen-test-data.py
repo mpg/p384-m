@@ -6,6 +6,9 @@
 
 """Generate test data for P-256 and related functions."""
 
+import math
+import random
+
 from p256 import (ModInt, p256,
                   ecdsa_modint_from_hash, EcdsaSigner,
                   tv_ecdsa_rfc6979_key, tv_ecdsa_rfc6979,
@@ -14,6 +17,61 @@ from p256 import (ModInt, p256,
 base = 2**32
 n_limbs = 8
 top = base ** n_limbs
+
+
+def is_prime(m, rounds=64):
+    """Miller-Rabin probabilistic primality test."""
+    if m < 4:
+        return m in (2, 3)
+    d, r = m - 1, 0
+    while d % 2 == 0:
+        d, r = d // 2, r + 1
+    rng = random.Random(m)  # deterministic, so the output is reproducible
+    for _ in range(rounds):
+        x = pow(rng.randrange(2, m - 1), d, m)
+        if x in (1, m - 1):
+            continue
+        for _ in range(r - 1):
+            x = x * x % m
+            if x == m - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def check_curve(c, bits):
+    """Check the assumptions that p256-m.c makes about the curve.
+
+    See "Assumptions on the curve" in p256-m.c: each check here matches an
+    item there.
+    """
+    # p and n are odd primes, with m % 2^32 >= 2
+    for m in (c.p, c.n):
+        assert m % 2 == 1 and is_prime(m)
+        assert m % 2**32 >= 2
+    # p and n are BITS bits long, BITS is a multiple of 32
+    assert bits % 32 == 0
+    assert c.p.bit_length() == bits and c.n.bit_length() == bits
+    # consequences used in the code (implied by the above, checked anyway)
+    assert 2**bits < 2 * c.n
+    assert c.n > 2**(bits - 1) + 1
+    # short Weierstrass with a = -3 and b != 0
+    assert c.p > 3
+    assert c.a == ModInt(-3, c.p)
+    assert not c.b.is_zero()
+    # cofactor 1: G is on the curve, and since n is prime and n G == 0, G has
+    # order n. The curve's order is then a multiple of n in the Hasse interval
+    # [p + 1 - 2 sqrt(p), p + 1 + 2 sqrt(p)], and 2n is above that interval.
+    G = c.base_point()
+    assert G.y()**2 == G.x()**3 + c.a * G.x() + c.b
+    assert (c.n * G).is_zero()
+    two_sqrt_p = math.isqrt(4 * c.p) + 1  # rounded up
+    assert c.p + 1 - two_sqrt_p <= c.n <= c.p + 1 + two_sqrt_p
+    assert 2 * c.n > c.p + 1 + two_sqrt_p
+
+
+check_curve(p256, 32 * n_limbs)
 
 
 def montmul(x, y, m):
