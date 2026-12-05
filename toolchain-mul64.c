@@ -2,7 +2,7 @@
  * See toolchain-mul64.sh.
  *
  * Author: Manuel Pégourié-Gonnard.
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
  */
 #include <stdint.h>
 

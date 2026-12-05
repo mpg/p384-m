@@ -5,7 +5,7 @@
  * - tests using a fixed RNG (and knowledge of how it's used)
  *
  * Author: Manuel Pégourié-Gonnard.
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
  */
 
 #include "p256-m.c"

@@ -3,7 +3,7 @@
 # Compute maximum stack usage on selected cores with GCC.
 #
 # Author: Manuel Pégourié-Gonnard.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
 for CPU in m0 m4 a7; do
     echo "*** $CPU ***"

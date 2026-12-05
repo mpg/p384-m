@@ -3,7 +3,7 @@
 # Print dependencies on libc / compiler's runtime, with sizes.
 #
 # Author: Manuel Pégourié-Gonnard.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
 set -eu
 

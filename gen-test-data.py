@@ -2,7 +2,7 @@
 # coding: utf-8
 #
 # Author: Manuel Pégourié-Gonnard.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
 """Generate test data for P-256 and related functions."""
 
