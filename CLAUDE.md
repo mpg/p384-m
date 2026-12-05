@@ -13,6 +13,7 @@ p256-m: minimal ECDH/ECDSA on NIST P-256 for constrained 32-bit targets, in one 
 - `make clean`: removes generated files.
 - `./consttime.sh`: constant-time checks at -O2 (MemSan with `-DCT_MEMSAN -fno-sanitize-memory-param-retval`; valgrind with `-DCT_VALGRIND -DMUL64_IS_CONSTANT_TIME`), each run both with the default 64-bit add/sub and with the 16-bit fallback (`-DP256M_TEST_NO_UINT64_ADDSUB`). This also covers the pure-C `MUL64_IS_CONSTANT_TIME` path and the add/sub fallback, which plain `make` doesn't test.
 - `./coverage.sh`: gcov/lcov branch coverage, written to `cov-closed/` and `cov-open/`.
+- `./check-same-code.sh <base-rev> [<rev>]`: checks that `<rev>` (default: the working tree) compiles to exactly the same linked image as `<base-rev>`, ignoring symbol names, in 13 configurations: the `sizes.sh` Arm builds, plus host gcc/clang builds of the pure-C `u32_muladd64()` variants, the 16-bit add/sub fallback and `CT_VALGRIND`. Use it to prove that a refactoring or rename commit doesn't change the code. Needs the arm-none-eabi toolchain and lld.
 - `./deps.sh`: checks for dependencies on libc or the toolchain runtime; there should be none, and it exits non-zero otherwise.
 - `./bench.sh`, `prof-{g,gpt,vg}.sh`: on-host benchmark and profiling.
 - `python3 p256.py`: self-test of the Python reference implementation against RFC/NIST vectors.
