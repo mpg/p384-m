@@ -14,7 +14,7 @@ because I wanted to see what happened when reversing the usual emphasis.
 
 The result is a full implementation of ECDH and ECDSA in **less than 3KiB of
 code**, using **less than 768 bytes of RAM**, with comparable performance
-to existing implementations (see below) - in less than 700 LOC.
+to existing implementations (see below) - in less than 750 LOC.
 
 _Contents of this Readme:_
 
@@ -56,7 +56,7 @@ on P-256... See `coverage.sh`.
 - The code is standard C99; it builds without warnings with `clang
   -Weverything` and `gcc -Wall -Wextra -pedantic`.
 - The code is small and well documented, including internal APIs: with the
-  header file, it's less than 700 lines of code, and more lines of comments
+  header file, it's less than 750 lines of code, and more lines of comments
 than of code.
 - However it _has not been reviewed_ independently so far, as this is a
   personal project.
@@ -125,15 +125,16 @@ data on the stack before returning.
 ## Code size
 
 Compiled with
-[ARM-GCC 9](https://developer.arm.com/tools-and-software/open-source-software/developer-tools/gnu-toolchain/gnu-rm/downloads),
-with `-mthumb -Os`, here are samples of code sizes reached on selected cores:
+[Arm GNU Toolchain 13.2](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads),
+with `-mthumb -Os -fno-tree-loop-distribute-patterns`, here are samples of
+code sizes reached on selected cores:
 
-- Cortex-M0: 2988 bytes
-- Cortex-M4: 2900 bytes
-- Cortex-A7: 2924 bytes
+- Cortex-M0: 2960 bytes
+- Cortex-M4: 2916 bytes
+- Cortex-A7: 2936 bytes
 
-Clang was also tried but tends to generate larger code (by about 10%). For
-details, see `sizes.sh`.
+Clang was also tried but tends to generate larger code (by about 12% with
+Clang 18). For details, see `sizes.sh`.
 
 **What's included:**
 
@@ -159,13 +160,15 @@ how much stack is used by each of its 4 public functions on selected cores:
 
 | Function                  | Cortex-M0 | Cortex-M4 | Cortex-A7 |
 | ------------------------- | --------: | --------: | --------: |
-| `p256_gen_keypair`        |       608 |       564 |       564 |
-| `p256_ecdh_shared_secret` |       640 |       596 |       596 |
-| `p256_ecdsa_sign`         |       664 |       604 |       604 |
-| `p256_ecdsa_verify`       |       752 |       700 |       700 |
+| `p256_gen_keypair`        |       600 |       560 |       560 |
+| `p256_ecdh_shared_secret` |       632 |       592 |       592 |
+| `p256_ecdsa_sign`         |       648 |       600 |       600 |
+| `p256_ecdsa_verify`       |       744 |       696 |       696 |
 
-For details, see `stack.sh`, `wcs.py` and `libc.msu` (the above figures assume
-that the externally-provided RNG function uses at most 384 bytes of stack).
+These figures were obtained with the same toolchain and options as the code
+size figures above. For details, see `stack.sh`, `wcs.py` and `libc.msu` (the
+above figures assume that the externally-provided RNG function uses at most
+384 bytes of stack).
 
 ## Runtime performance
 
@@ -213,8 +216,10 @@ The scripts used for TinyCrypt measurements are available in [this
 branch](https://github.com/mpg/tinycrypt/tree/measurements), based on version
 0.2.8.
 
-The runtime performance figures below were measured in 2020 on boards running
-Mbed OS (see the note in the previous section).
+All figures in this section were obtained in 2020, with ARM-GCC 9 for both
+implementations, so the p256-m figures differ slightly from those in the
+sections above. The runtime performance figures were measured on boards
+running Mbed OS (see the note in the previous section).
 
 **Code size**
 
