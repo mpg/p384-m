@@ -481,7 +481,7 @@ static uint32_t uNx_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
     } while( 0 )
 
 #if defined(MULADD64_SMALL)
-#if LIMBS != 8
+#if LIMBS != 8 && LIMBS != 12
 #error "unrolled loop needs updating for this number of limbs"
 #endif
     UNX_MULADD_STEP(0);
@@ -492,6 +492,12 @@ static uint32_t uNx_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
     UNX_MULADD_STEP(5);
     UNX_MULADD_STEP(6);
     UNX_MULADD_STEP(7);
+#if LIMBS == 12
+    UNX_MULADD_STEP(8);
+    UNX_MULADD_STEP(9);
+    UNX_MULADD_STEP(10);
+    UNX_MULADD_STEP(11);
+#endif
 #else
     for (unsigned i = 0; i < LIMBS; i++) {
         UNX_MULADD_STEP(i);
