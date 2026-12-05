@@ -1214,7 +1214,8 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * Mike Hamburg's talk at ECC 2015 (original URL no longer available):
      * https://web.archive.org/web/20250903022038/http://ecc2015.math.u-bordeaux1.fr/documents/hamburg.pdf
      * but with implicit recoding, and a different loop initialisation to
-     * avoid feeding 0 to our addition formulas, as they don't support it.
+     * avoid feeding 0 to our addition formulas, as they don't support it,
+     * plus a special case at the end for the same reason.
      */
     uint32_t s_odd[LIMBS], py_neg[LIMBS], py_use[LIMBS], rz[LIMBS];
 
@@ -1260,11 +1261,16 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * see that 1 < 2 s_i < n-1. The lower bound is obvious since s_i is a
      * positive integer, and for the upper bound we distinguish three cases.
      *
-     * If i > 1, then s_i < 2^(k-1), so 2 s_i < 2^k < n-1.
+     * If i > 1, then s_i < 2^(k-1), so 2 s_i < 2^k < n-1 (see the
+     * assumptions on the curve).
      * Otherwise, i == 1 and we have 2 s_i = s_odd - sbit(b1).
      *      If s_odd <= n-4, then 2 s_1 <= n-3.
-     *      Otherwise, s_odd = n-2, and for this curve's value of n,
-     *      we have b1 == 1, so sbit(b1) = 1 and 2 s_1 <= n-3.
+     *      Otherwise, s_odd = n-2 (as n-1 is even), and it depends on n:
+     *      - if b1 == 1, then sbit(b1) = 1 and 2 s_1 = n-3;
+     *      - if b1 == 0, then 2 s_1 = n-1, so the last point_add() gets
+     *        -P' as both inputs and its result is wrong.
+     * So, after the loop, compute the result for s_odd = n-2 separately,
+     * and use it instead of the loop's in that case (whatever b1 is).
      */
     for (unsigned i = BITS - 1; i > 0; i--) {
         uint32_t bit = (s_odd[i / 32] >> i % 32) & 1;
@@ -1277,6 +1283,28 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
         point_double(rx, ry, rz);
         point_add(rx, ry, rz, px, py_use);
     }
+
+    /*
+     * If s_odd == n-2 (that is, s is 2 or n-2), the result is
+     *      (n-2) P' = -2 P' = 2 (-P')
+     * Compute it in (s_odd, py_use, py_neg), which are no longer needed
+     * once we know whether s_odd == n-2, and use it instead of R then.
+     */
+    uN_set32(py_use, 2);
+    uN_sub(py_use, p256_n.m, py_use);   /* n - 2, no carry */
+    uint32_t diff = uN_diff(s_odd, py_use);
+    uint32_t is_nm2 = 1 - ((diff | -diff) >> 31);
+
+    /* (s_odd:py_use:py_neg) = -P' = (x:(-1)^(1-negate) * y:1) */
+    uN_cmov(s_odd, px, 1);
+    uN_cmov(py_use, py_neg, 1);
+    uN_cmov(py_use, py, negate);
+    mN_set32(py_neg, 1, &p256_p);
+    point_double(s_odd, py_use, py_neg);
+
+    uN_cmov(rx, s_odd, is_nm2);
+    uN_cmov(ry, py_use, is_nm2);
+    uN_cmov(rz, py_neg, is_nm2);
 
     point_to_affine(rx, ry, rz);
 }

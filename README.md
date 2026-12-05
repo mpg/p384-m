@@ -12,9 +12,9 @@ Most cryptographic implementations care more about speed than footprint, and
 some might even risk weakening security for more speed. p256-m was written
 because I wanted to see what happened when reversing the usual emphasis.
 
-The result is a full implementation of ECDH and ECDSA in **less than 3KiB of
+The result is a full implementation of ECDH and ECDSA in **about 3KiB of
 code**, using **less than 768 bytes of RAM**, with comparable performance
-to existing implementations (see below) - in less than 750 LOC.
+to existing implementations (see below) - in less than 800 LOC.
 
 _Contents of this Readme:_
 
@@ -56,7 +56,7 @@ on P-256... See `coverage.sh`.
 - The code is standard C99; it builds without warnings with `clang
   -Weverything` and `gcc -Wall -Wextra -pedantic`.
 - The code is small and well documented, including internal APIs: with the
-  header file, it's less than 750 lines of code, and more lines of comments
+  header file, it's less than 800 lines of code, and more lines of comments
 than of code.
 - However it _has not been reviewed_ independently so far, as this is a
   personal project.
@@ -129,9 +129,9 @@ Compiled with
 with `-mthumb -Os -fno-tree-loop-distribute-patterns`, here are samples of
 code sizes reached on selected cores:
 
-- Cortex-M0: 2960 bytes
-- Cortex-M4: 2916 bytes
-- Cortex-A7: 2936 bytes
+- Cortex-M0: 3076 bytes
+- Cortex-M4: 3028 bytes
+- Cortex-A7: 3048 bytes
 
 Clang was also tried but tends to generate larger code (by about 12% with
 Clang 18). For details, see `sizes.sh`.
@@ -524,11 +524,11 @@ representation of `n` and scalars would need adapting to allow for an extra
 limb.
 - The bit size of the curve's order is hard-coded in `scalar_mult()`. For
   multiple curves, this should be deduced from the "curve id" parameter.
-- The `scalar_mult()` function exploits the fact that the second least
-  significant bit of the curve's order n is set in order to avoid a special
-case. For curve orders that don't meet this criterion, we can just handle that
-special case (multiplication by +-2) separately (always compute that and
-conditionally assign it to the result).
+- The `scalar_mult()` function handles multiplication by +-2 as a special
+  case (it always computes it and conditionally assigns it to the result), as
+for some values of the curve's order n (those where the second least
+significant bit of n - 2 is not set) the general case would feed equal points
+to the addition formulas.
 - The shape of the curve is again assumed to be Short Weierstrass. For other curve
   shapes (Montgomery, (twisted) Edwards), this layer would probably have a
 very different implementation.
