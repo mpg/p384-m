@@ -514,7 +514,7 @@ static void assert_sbytes(void)
     uint8_t p[BYTES] = { 0 };
     assert(scalar_from_bytes(z, p) == -1);
 
-    p[31] = 1;
+    p[BYTES - 1] = 1;
     assert(scalar_from_bytes(z, p) == 0);
     assert(memcmp(z, one, sizeof z) == 0);
 
