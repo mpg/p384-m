@@ -1323,9 +1323,9 @@ static int scalar_gen_with_pub(uint8_t sbytes[BYTES], uint32_t s[LIMBS],
 /*
  * ECDH/ECDSA generate pair
  */
-int p256_gen_keypair(uint8_t priv[32], uint8_t pub[64])
+int p256_gen_keypair(uint8_t priv[BYTES], uint8_t pub[2 * BYTES])
 {
-    uint32_t s[8], x[8], y[8];
+    uint32_t s[LIMBS], x[LIMBS], y[LIMBS];
     int ret = scalar_gen_with_pub(priv, s, x, y);
     zeroize(s, sizeof s);
     if (ret != 0)
@@ -1344,12 +1344,13 @@ int p256_gen_keypair(uint8_t priv[32], uint8_t pub[64])
 /*
  * ECDH compute shared secret
  */
-int p256_ecdh_shared_secret(uint8_t secret[32],
-                            const uint8_t priv[32], const uint8_t peer[64])
+int p256_ecdh_shared_secret(uint8_t secret[BYTES],
+                            const uint8_t priv[BYTES],
+                            const uint8_t peer[2 * BYTES])
 {
-    CT_POISON(priv, 32);
+    CT_POISON(priv, BYTES);
 
-    uint32_t s[8], px[8], py[8], x[8], y[8];
+    uint32_t s[LIMBS], px[LIMBS], py[LIMBS], x[LIMBS], y[LIMBS];
     int ret;
 
     ret = scalar_from_bytes(s, priv);
@@ -1368,7 +1369,7 @@ int p256_ecdh_shared_secret(uint8_t secret[32],
     scalar_mult(x, y, px, py, s);
 
     m256_to_bytes(secret, x, &p256_p);
-    CT_UNPOISON(secret, 32);
+    CT_UNPOISON(secret, BYTES);
 
 cleanup:
     zeroize(s, sizeof s);
@@ -1390,9 +1391,9 @@ cleanup:
  * in: x in [0, 2^256)
  * out: x_out = x_in mod n in [0, n)
  */
-static void ecdsa_m256_mod_n(uint32_t x[8])
+static void ecdsa_m256_mod_n(uint32_t x[LIMBS])
 {
-    uint32_t t[8];
+    uint32_t t[LIMBS];
     uint32_t c = u256_sub(t, x, p256_n.m);
     u256_cmov(x, t, 1 - c);
 }
@@ -1408,17 +1409,17 @@ static void ecdsa_m256_mod_n(uint32_t x[8])
  * Note: in [SEC1] this is step 5 of 4.1.3 (sign) or step 3 or 4.1.4 (verify),
  * with obvious simplications since n's bit-length is a multiple of 8.
  */
-static void ecdsa_m256_from_hash(uint32_t z[8],
+static void ecdsa_m256_from_hash(uint32_t z[LIMBS],
                                  const uint8_t *h, size_t hlen)
 {
     /* convert from h (big-endian) */
     /* hlen is public data so it's OK to branch on it */
-    if (hlen < 32) {
-        uint8_t p[32];
-        for (unsigned i = 0; i < 32; i++)
+    if (hlen < BYTES) {
+        uint8_t p[BYTES];
+        for (unsigned i = 0; i < BYTES; i++)
             p[i] = 0;
         for (unsigned i = 0; i < hlen; i++)
-            p[32 - hlen + i] = h[i];
+            p[BYTES - hlen + i] = h[i];
         u256_from_bytes(z, p);
     } else {
         u256_from_bytes(z, h);
@@ -1434,10 +1435,10 @@ static void ecdsa_m256_from_hash(uint32_t z[8],
 /*
  * ECDSA sign
  */
-int p256_ecdsa_sign(uint8_t sig[64], const uint8_t priv[32],
+int p256_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
                     const uint8_t *hash, size_t hlen)
 {
-    CT_POISON(priv, 32);
+    CT_POISON(priv, BYTES);
 
     /*
      * Steps and notations from [SEC1] 4.1.3
@@ -1448,7 +1449,7 @@ int p256_ecdsa_sign(uint8_t sig[64], const uint8_t priv[32],
     int ret;
 
     /* Temporary buffers - the first two are mostly stable, so have names */
-    uint32_t xr[8], k[8], t3[8], t4[8];
+    uint32_t xr[LIMBS], k[LIMBS], t3[LIMBS], t4[LIMBS];
 
     /* 1. Set ephemeral keypair */
     uint8_t *kb = (uint8_t *) t4;
@@ -1494,13 +1495,13 @@ int p256_ecdsa_sign(uint8_t sig[64], const uint8_t priv[32],
     zeroize(k, sizeof k);
 
     /* 7. Output s (r already outputed at step 3) */
-    CT_UNPOISON(t4, 32);
+    CT_UNPOISON(t4, BYTES);
     if (u256_diff0(t4) == 0) {
         /* undo early output of r */
         u256_to_bytes(sig, t4);
         return P256_RANDOM_FAILED;
     }
-    m256_to_bytes(sig + 32, t4, &p256_n);
+    m256_to_bytes(sig + BYTES, t4, &p256_n);
 
     return P256_SUCCESS;
 }
@@ -1508,7 +1509,8 @@ int p256_ecdsa_sign(uint8_t sig[64], const uint8_t priv[32],
 /*
  * ECDSA verify
  */
-int p256_ecdsa_verify(const uint8_t sig[64], const uint8_t pub[64],
+int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
+                      const uint8_t pub[2 * BYTES],
                       const uint8_t *hash, size_t hlen)
 {
     /*
@@ -1519,22 +1521,22 @@ int p256_ecdsa_verify(const uint8_t sig[64], const uint8_t pub[64],
     int ret;
 
     /* 1. Validate range of r and s : [1, n-1] */
-    uint32_t r[8], s[8];
+    uint32_t r[LIMBS], s[LIMBS];
     ret = scalar_from_bytes(r, sig);
     if (ret != 0)
         return P256_INVALID_SIGNATURE;
-    ret = scalar_from_bytes(s, sig + 32);
+    ret = scalar_from_bytes(s, sig + BYTES);
     if (ret != 0)
         return P256_INVALID_SIGNATURE;
 
     /* 2. Skipped - we take the hash as an input, not the message */
 
     /* 3. Derive an integer from the hash */
-    uint32_t e[8];
+    uint32_t e[LIMBS];
     ecdsa_m256_from_hash(e, hash, hlen);
 
     /* 4. Compute u1 = e * s^-1 and u2 = r * s^-1 */
-    uint32_t u1[8], u2[8];
+    uint32_t u1[LIMBS], u2[LIMBS];
     m256_prep(s, &p256_n);           /* s in Montgomery domain */
     m256_inv(s, s, &p256_n);         /* s = s^-1 mod n */
     m256_mul(u1, e, s, &p256_n);     /* u1 = e * s^-1 mod n */
@@ -1546,7 +1548,7 @@ int p256_ecdsa_verify(const uint8_t sig[64], const uint8_t pub[64],
     m256_done(u2, &p256_n);          /* u2 out of Montgomery domain */
 
     /* 5. Compute R (and re-use (u1, u2) to store its coordinates */
-    uint32_t px[8], py[8];
+    uint32_t px[LIMBS], py[LIMBS];
     ret = point_from_bytes(px, py, pub);
     if (ret != 0)
         return P256_INVALID_PUBKEY;
