@@ -918,7 +918,7 @@ static void m256_to_bytes(uint8_t p[BYTES],
  *  y^2 = x^3 - 3*x + b
  * Compared to the standard, this is converted to the Montgomery domain.
  */
-static const uint32_t p256_b[8] = { /* b * 2^256 mod p */
+static const uint32_t p256_b[LIMBS] = { /* b * 2^256 mod p */
     0x29c4bddf, 0xd89cdf62, 0x78843090, 0xacf005cd,
     0xf7212ed6, 0xe5a220ab, 0x04874834, 0xdc30061d,
 };
@@ -927,11 +927,11 @@ static const uint32_t p256_b[8] = { /* b * 2^256 mod p */
  * The curve's conventional base point G.
  * Compared to the standard, coordinates converted to the Montgomery domain.
  */
-static const uint32_t p256_gx[8] = { /* G_x * 2^256 mod p */
+static const uint32_t p256_gx[LIMBS] = { /* G_x * 2^256 mod p */
     0x18a9143c, 0x79e730d4, 0x5fedb601, 0x75ba95fc,
     0x77622510, 0x79fb732b, 0xa53755c6, 0x18905f76,
 };
-static const uint32_t p256_gy[8] = { /* G_y * 2^256 mod p */
+static const uint32_t p256_gy[LIMBS] = { /* G_y * 2^256 mod p */
     0xce95560a, 0xddf25357, 0xba19e45c, 0x8b4ab8e4,
     0xdd21f325, 0xd2e88688, 0x25885d85, 0x8571ff18,
 };
@@ -943,9 +943,9 @@ static const uint32_t p256_gy[8] = { /* G_y * 2^256 mod p */
  * ret: 0 if the point lies on the curve and is not 0,
  *      unspecified non-zero otherwise
  */
-static uint32_t point_check(const uint32_t x[8], const uint32_t y[8])
+static uint32_t point_check(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    uint32_t lhs[8], rhs[8];
+    uint32_t lhs[LIMBS], rhs[LIMBS];
 
     /* lhs = y^2 */
     m256_mul_p(lhs, y, y);
@@ -970,9 +970,10 @@ static uint32_t point_check(const uint32_t x[8], const uint32_t y[8])
  *
  * Note: if z is 0 (that is, the input point is 0), x_out = y_out = 0.
  */
-static void point_to_affine(uint32_t x[8], uint32_t y[8], uint32_t z[8])
+static void point_to_affine(uint32_t x[LIMBS], uint32_t y[LIMBS],
+                            uint32_t z[LIMBS])
 {
-    uint32_t t[8];
+    uint32_t t[LIMBS];
 
     m256_inv(z, z, &p256_p);    /* z = z^-1 */
 
@@ -989,13 +990,14 @@ static void point_to_affine(uint32_t x[8], uint32_t y[8], uint32_t z[8])
  * in: P_in = (x:y:z), must be on the curve
  * out: (x:y:z) = P_out = 2 * P_in
  */
-static void point_double(uint32_t x[8], uint32_t y[8], uint32_t z[8])
+static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
+                         uint32_t z[LIMBS])
 {
     /*
      * This is formula 6 from [CMO98], cited as complete in [RCB15] (table 1).
      * Notations as in the paper, except u added and t ommited (it's x3).
      */
-    uint32_t m[8], s[8], u[8];
+    uint32_t m[LIMBS], s[LIMBS], u[LIMBS];
 
     /* m = 3 * x^2 + a * z^4 = 3 * (x + z^2) * (x - z^2) */
     m256_mul_p(s, z, z);
@@ -1037,14 +1039,15 @@ static void point_double(uint32_t x[8], uint32_t y[8], uint32_t z[8])
  *     Q = (x2, y2), must be on the curve and not P_in or -P_in or 0
  * out: P_out = (x1:y1:z1) = P_in + Q
  */
-static void point_add(uint32_t x1[8], uint32_t y1[8], uint32_t z1[8],
-                      const uint32_t x2[8], const uint32_t y2[8])
+static void point_add(uint32_t x1[LIMBS], uint32_t y1[LIMBS],
+                      uint32_t z1[LIMBS],
+                      const uint32_t x2[LIMBS], const uint32_t y2[LIMBS])
 {
     /*
      * This is formula 5 from [CMO98], with z2 == 1 substituted. We use
      * intermediates with neutral names, and names from the paper in comments.
      */
-    uint32_t t1[8], t2[8], t3[8];
+    uint32_t t1[LIMBS], t2[LIMBS], t3[LIMBS];
 
     /* u1 = x1 and s1 = y1 (no computations) */
 
@@ -1097,12 +1100,12 @@ static void point_add(uint32_t x1[8], uint32_t y1[8], uint32_t z1[8],
  * branches taken and memory access patterns (if observable).
  */
 static void point_add_or_double_leaky(
-                        uint32_t x3[8], uint32_t y3[8],
-                        const uint32_t x1[8], const uint32_t y1[8],
-                        const uint32_t x2[8], const uint32_t y2[8])
+                        uint32_t x3[LIMBS], uint32_t y3[LIMBS],
+                        const uint32_t x1[LIMBS], const uint32_t y1[LIMBS],
+                        const uint32_t x2[LIMBS], const uint32_t y2[LIMBS])
 {
 
-    uint32_t z3[8];
+    uint32_t z3[LIMBS];
     u256_cmov(x3, x1, 1);
     u256_cmov(y3, y1, 1);
     m256_set32(z3, 1, &p256_p);
@@ -1133,7 +1136,8 @@ static void point_add_or_double_leaky(
  *      and (x, y) is on the curve and not 0,
  *      unspecified non-zero otherwise.
  */
-static int point_from_bytes(uint32_t x[8], uint32_t y[8], const uint8_t p[64])
+static int point_from_bytes(uint32_t x[LIMBS], uint32_t y[LIMBS],
+                            const uint8_t p[2 * BYTES])
 {
     int ret;
 
@@ -1141,7 +1145,7 @@ static int point_from_bytes(uint32_t x[8], uint32_t y[8], const uint8_t p[64])
     if (ret != 0)
         return ret;
 
-    ret = m256_from_bytes(y, p + 32, &p256_p);
+    ret = m256_from_bytes(y, p + BYTES, &p256_p);
     if (ret != 0)
         return ret;
 
@@ -1155,11 +1159,11 @@ static int point_from_bytes(uint32_t x[8], uint32_t y[8], const uint8_t p[64])
  *     must be on the curve and not 0
  * out: p = (x, y) concatenated, fixed-width 256-bit big-endian integers
  */
-static void point_to_bytes(uint8_t p[64],
-                           const uint32_t x[8], const uint32_t y[8])
+static void point_to_bytes(uint8_t p[2 * BYTES],
+                           const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    m256_to_bytes(p,        x, &p256_p);
-    m256_to_bytes(p + 32,   y, &p256_p);
+    m256_to_bytes(p,         x, &p256_p);
+    m256_to_bytes(p + BYTES, y, &p256_p);
 }
 
 /**********************************************************************
