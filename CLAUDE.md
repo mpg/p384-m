@@ -19,6 +19,7 @@ p384-m: minimal ECDH/ECDSA on NIST P-384 for constrained 32-bit targets, in one 
 - `./bench.sh`, `prof-{g,gpt,vg}.sh`: on-host benchmark and profiling.
 - `python3 ecc.py`: self-test of the Python reference implementation (P-256 and P-384) against RFC/NIST vectors.
 - `python3 gen-test-data.py --check-code p384-m.c` / `--update-code p384-m.c`: check or regenerate the curve's constants in `p384-m.c` (p, n and their Montgomery constants, b, G), after checking the curve against the assumptions documented in `p384-m.c`. The curve is selected by one line near the top of `gen-test-data.py`.
+- `.github/workflows/ci.yml`: GitHub Actions CI, 4 parallel jobs on `ubuntu-24.04` (the same Ubuntu release as the README's figures): `make all` + `deps.sh` + gcc `-pedantic` + `python3 ecc.py`; `consttime.sh`; `qemu-tests.sh`; `coverage.sh` (uploaded as an artifact). Each job installs its packages with `--no-install-recommends`: when a script needs a new tool, add its package there. Actions are pinned by commit SHA. To dry-run a job, run its `run:` steps (without `sudo`) in a clean `ubuntu:24.04` container.
 - No single-test selector: each suite is one binary whose `main()` calls the `RUN(...)` assertions in order. To narrow it down, comment out calls in `main()`, or run `make clean && make CFLAGS_SAN='-fsanitize=address -fsanitize=undefined -DTEST_VERBOSE'` to print each test name.
 
 ## Architecture

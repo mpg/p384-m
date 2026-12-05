@@ -1,0 +1,87 @@
+# Continuous integration: the same checks as before a commit, on GitHub-hosted
+# Ubuntu 24.04 runners, whose packages match the versions the README's figures
+# were obtained with (arm-none-eabi-gcc 13.2.rel1, clang 18, qemu 8.2).
+#
+# Author: Manuel Pégourié-Gonnard.
+# SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Tests, size, stack, dependencies
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 gcc libc6-dev clang libclang-rt-18-dev \
+            gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: make all (tests with ASan+UBSan, sizes.sh, stack.sh)
+        run: make all
+      - name: deps.sh
+        run: ./deps.sh
+      - name: GCC warnings (-Wall -Wextra -pedantic) and open-box tests
+        run: |
+          gcc --std=c99 -Wall -Wextra -pedantic -Werror -Os -c p384-m.c -o gcc.o
+          gcc --std=c99 -Wall -Wextra -pedantic -Werror -Os test-openbox.c -o test-openbox-gcc
+          ./test-openbox-gcc
+      - name: Self-test of the Python reference (ecc.py)
+        run: python3 ecc.py
+
+  consttime:
+    name: Constant-time checks (valgrind, MemSan)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 libc6-dev clang libclang-rt-18-dev valgrind
+      - name: consttime.sh
+        run: ./consttime.sh
+
+  qemu:
+    name: Arm assembly on emulated cores
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 libc6-dev clang qemu-system-arm qemu-user \
+            gcc-arm-none-eabi libnewlib-arm-none-eabi \
+            gcc-arm-linux-gnueabi libc6-dev-armel-cross
+      - name: qemu-tests.sh
+        run: ./qemu-tests.sh
+
+  coverage:
+    name: Branch coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 gcc libc6-dev lcov
+      - name: coverage.sh
+        run: ./coverage.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: |
+            cov-closed/
+            cov-open/
