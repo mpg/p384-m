@@ -58,15 +58,26 @@ static void zeroize(void *d, size_t n)
  **********************************************************************/
 
 /*
+ * Size of the integers: the bit length of the curve's p and n, as a number of
+ * bits, bytes and 32-bit limbs. It must be a multiple of 32.
+ * LIMBS_EXT is one more limb, for intermediate values in Montgomery
+ * multiplication.
+ */
+#define BITS        256
+#define BYTES       (BITS / 8)
+#define LIMBS       (BITS / 32)
+#define LIMBS_EXT   (LIMBS + 1)
+
+/*
  * 256-bit set to 32-bit value
  *
  * in: x in [0, 2^32)
  * out: z = x
  */
-static void u256_set32(uint32_t z[8], uint32_t x)
+static void u256_set32(uint32_t z[LIMBS], uint32_t x)
 {
     z[0] = x;
-    for (unsigned i = 1; i < 8; i++) {
+    for (unsigned i = 1; i < LIMBS; i++) {
         z[i] = 0;
     }
 }
@@ -159,12 +170,12 @@ static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static uint32_t u256_add(uint32_t z[8],
-                         const uint32_t x[8], const uint32_t y[8])
+static uint32_t u256_add(uint32_t z[LIMBS],
+                         const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
 
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         carry = u32_addc(x[i], y[i], &z[i], carry);
     }
 
@@ -206,12 +217,12 @@ static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  *
  * Note: as a memory area, z must be either equal to x or y, or not overlap.
  */
-static uint32_t u256_sub(uint32_t z[8],
-                         const uint32_t x[8], const uint32_t y[8])
+static uint32_t u256_sub(uint32_t z[LIMBS],
+                         const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
 
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         carry = u32_subc(x[i], y[i], &z[i], carry);
     }
 
@@ -227,10 +238,10 @@ static uint32_t u256_sub(uint32_t z[8],
  *
  * Note: as a memory area, z must be either equal to x, or not overlap.
  */
-static void u256_cmov(uint32_t z[8], const uint32_t x[8], uint32_t c)
+static void u256_cmov(uint32_t z[LIMBS], const uint32_t x[LIMBS], uint32_t c)
 {
     const uint32_t x_mask = -c;
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         z[i] = (z[i] & ~x_mask) | (x[i] & x_mask);
     }
 }
@@ -242,10 +253,10 @@ static void u256_cmov(uint32_t z[8], const uint32_t x[8], uint32_t c)
  *     y in [0, 2^256)
  * ret: 0 if x == y, unspecified non-zero otherwise
  */
-static uint32_t u256_diff(const uint32_t x[8], const uint32_t y[8])
+static uint32_t u256_diff(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
     uint32_t diff = 0;
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         diff |= x[i] ^ y[i];
     }
     return diff;
@@ -257,10 +268,10 @@ static uint32_t u256_diff(const uint32_t x[8], const uint32_t y[8])
  * in: x in [0, 2^256)
  * ret: 0 if x == 0, unspecified non-zero otherwise
  */
-static uint32_t u256_diff0(const uint32_t x[8])
+static uint32_t u256_diff0(const uint32_t x[LIMBS])
 {
     uint32_t diff = 0;
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         diff |= x[i];
     }
     return diff;
@@ -457,7 +468,8 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
  *
  * This is a helper for Montgomery multiplication.
  */
-static uint32_t u288_muladd(uint32_t z[9], uint32_t x, const uint32_t y[8])
+static uint32_t u288_muladd(uint32_t z[LIMBS_EXT], uint32_t x,
+                            const uint32_t y[LIMBS])
 {
     uint32_t carry = 0;
 
@@ -469,6 +481,9 @@ static uint32_t u288_muladd(uint32_t z[9], uint32_t x, const uint32_t y[8])
     } while( 0 )
 
 #if defined(MULADD64_SMALL)
+#if LIMBS != 8
+#error "unrolled loop needs updating for this number of limbs"
+#endif
     U288_MULADD_STEP(0);
     U288_MULADD_STEP(1);
     U288_MULADD_STEP(2);
@@ -478,12 +493,12 @@ static uint32_t u288_muladd(uint32_t z[9], uint32_t x, const uint32_t y[8])
     U288_MULADD_STEP(6);
     U288_MULADD_STEP(7);
 #else
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         U288_MULADD_STEP(i);
     }
 #endif
 
-    carry = u32_addc(z[8], carry, &z[8], 0);
+    carry = u32_addc(z[LIMBS], carry, &z[LIMBS], 0);
 
     return carry;
 }
@@ -498,12 +513,12 @@ static uint32_t u288_muladd(uint32_t z[9], uint32_t x, const uint32_t y[8])
  *
  * This is a helper for Montgomery multiplication.
  */
-static void u288_rshift32(uint32_t z[9], uint32_t c)
+static void u288_rshift32(uint32_t z[LIMBS_EXT], uint32_t c)
 {
-    for (unsigned i = 0; i < 8; i++) {
+    for (unsigned i = 0; i < LIMBS; i++) {
         z[i] = z[i + 1];
     }
-    z[8] = c;
+    z[LIMBS] = c;
 }
 
 /*
@@ -512,10 +527,10 @@ static void u288_rshift32(uint32_t z[9], uint32_t c)
  * in: p = p0, ..., p31
  * out: z = p0 * 2^248 + p1 * 2^240 + ... + p30 * 2^8 + p31
  */
-static void u256_from_bytes(uint32_t z[8], const uint8_t p[32])
+static void u256_from_bytes(uint32_t z[LIMBS], const uint8_t p[BYTES])
 {
-    for (unsigned i = 0; i < 8; i++) {
-        unsigned j = 4 * (7 - i);
+    for (unsigned i = 0; i < LIMBS; i++) {
+        unsigned j = 4 * (LIMBS - 1 - i);
         z[i] = ((uint32_t) p[j + 0] << 24) |
                ((uint32_t) p[j + 1] << 16) |
                ((uint32_t) p[j + 2] <<  8) |
@@ -530,10 +545,10 @@ static void u256_from_bytes(uint32_t z[8], const uint8_t p[32])
  * out: p = p0, ..., p31 such that
  *      z = p0 * 2^248 + p1 * 2^240 + ... + p30 * 2^8 + p31
  */
-static void u256_to_bytes(uint8_t p[32], const uint32_t z[8])
+static void u256_to_bytes(uint8_t p[BYTES], const uint32_t z[LIMBS])
 {
-    for (unsigned i = 0; i < 8; i++) {
-        unsigned j = 4 * (7 - i);
+    for (unsigned i = 0; i < LIMBS; i++) {
+        unsigned j = 4 * (LIMBS - 1 - i);
         p[j + 0] = (uint8_t) (z[i] >> 24);
         p[j + 1] = (uint8_t) (z[i] >> 16);
         p[j + 2] = (uint8_t) (z[i] >>  8);
