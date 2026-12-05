@@ -325,7 +325,7 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
 {
     __asm__(
         /* UMAAL <RdLo>, <RdHi>, <Rn>, <Rm> */
-        "umaal   %[z], %[t], %[x], %[y]"
+        "umlal   %[z], %[t], %[x], %[y]"
         : [z] "+l" (z), [t] "+l" (t)
         : [x] "l" (x), [y] "l" (y)
     );
