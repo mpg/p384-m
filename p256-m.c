@@ -1181,9 +1181,9 @@ static void point_to_bytes(uint8_t p[2 * BYTES],
  *
  * Note: as memory areas, none of the parameters may overlap.
  */
-static void scalar_mult(uint32_t rx[8], uint32_t ry[8],
-                        const uint32_t px[8], const uint32_t py[8],
-                        const uint32_t s[8])
+static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
+                        const uint32_t px[LIMBS], const uint32_t py[LIMBS],
+                        const uint32_t s[LIMBS])
 {
     /*
      * We use a signed binary ladder, see for example slides 10-14 of
@@ -1192,7 +1192,7 @@ static void scalar_mult(uint32_t rx[8], uint32_t ry[8],
      * but with implicit recoding, and a different loop initialisation to
      * avoid feeding 0 to our addition formulas, as they don't support it.
      */
-    uint32_t s_odd[8], py_neg[8], py_use[8], rz[8];
+    uint32_t s_odd[LIMBS], py_neg[LIMBS], py_use[LIMBS], rz[LIMBS];
 
     /*
      * Make s odd by replacing it with n - s if necessary.
@@ -1242,7 +1242,7 @@ static void scalar_mult(uint32_t rx[8], uint32_t ry[8],
      *      Otherwise, s_odd = n-2, and for this curve's value of n,
      *      we have b1 == 1, so sbit(b1) = 1 and 2 s_1 <= n-3.
      */
-    for (unsigned i = 255; i > 0; i--) {
+    for (unsigned i = BITS - 1; i > 0; i--) {
         uint32_t bit = (s_odd[i / 32] >> i % 32) & 1;
 
         /* set (px, py_use) = sbit(bit) P' = sbit(bit) * (-1)^negate P */
@@ -1265,11 +1265,11 @@ static void scalar_mult(uint32_t rx[8], uint32_t ry[8],
  * ret: 0 if s in [1, n-1],
  *            -1 otherwise.
  */
-static int scalar_from_bytes(uint32_t s[8], const uint8_t p[32])
+static int scalar_from_bytes(uint32_t s[LIMBS], const uint8_t p[BYTES])
 {
     u256_from_bytes(s, p);
 
-    uint32_t r[8];
+    uint32_t r[LIMBS];
     uint32_t lt_n = u256_sub(r, s, p256_n.m);
 
     u256_set32(r, 1);
@@ -1290,8 +1290,8 @@ static int scalar_from_bytes(uint32_t s[8], const uint8_t p[32])
  *      sbytes, s, x, y must be discarded when returning non-zero.
  * ret: 0 if OK, -1 on failure
  */
-static int scalar_gen_with_pub(uint8_t sbytes[32], uint32_t s[8],
-                               uint32_t x[8], uint32_t y[8])
+static int scalar_gen_with_pub(uint8_t sbytes[BYTES], uint32_t s[LIMBS],
+                               uint32_t x[LIMBS], uint32_t y[LIMBS])
 {
     /* generate a random valid scalar */
     int ret;
@@ -1300,8 +1300,8 @@ static int scalar_gen_with_pub(uint8_t sbytes[32], uint32_t s[8],
         if (nb_tried++ >= 4)
             return -1;
 
-        ret = p256_generate_random(sbytes, 32);
-        CT_POISON(sbytes, 32);
+        ret = p256_generate_random(sbytes, BYTES);
+        CT_POISON(sbytes, BYTES);
         if (ret != 0)
             return -1;
 
@@ -1314,8 +1314,8 @@ static int scalar_gen_with_pub(uint8_t sbytes[32], uint32_t s[8],
     scalar_mult(x, y, p256_gx, p256_gy, s);
 
     /* the associated public key is not a secret */
-    CT_UNPOISON(x, 32);
-    CT_UNPOISON(y, 32);
+    CT_UNPOISON(x, BYTES);
+    CT_UNPOISON(y, BYTES);
 
     return 0;
 }
