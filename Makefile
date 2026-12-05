@@ -7,9 +7,9 @@
 TESTOPEN=test-openbox
 TESTCLOSED=test-closedbox
 TESTDATA=test-data.h
-TESTLIB=p256-native.o
-SRC=p256-m.c
-HDR=p256-m.h
+TESTLIB=p384-native.o
+SRC=p384-m.c
+HDR=p384-m.h
 
 CC=clang
 CFLAGS=--std=c99 -Werror -Weverything -Wno-declaration-after-statement -Wno-unsafe-buffer-usage -Os

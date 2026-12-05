@@ -9,7 +9,7 @@ set -eu
 
 # Run each check with the default 64-bit add/sub, and with the 16-bit fallback
 # (used on 32-bit platforms without add-with-carry, never by default here).
-for ADDSUB in '' '-DP256M_TEST_NO_UINT64_ADDSUB'; do
+for ADDSUB in '' '-DP384M_TEST_NO_UINT64_ADDSUB'; do
 
 make clean
 

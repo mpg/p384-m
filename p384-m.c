@@ -1,11 +1,11 @@
 /*
- * Implementation of curve P-256 (ECDH and ECDSA)
+ * Implementation of curve P-384 (ECDH and ECDSA)
  *
  * Author: Manuel Pégourié-Gonnard.
  * SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
  */
 
-#include "p256-m.h"
+#include "p384-m.h"
 
 /*
  * Zeroize memory - this should not be optimized away
@@ -95,7 +95,7 @@ static void uN_set32(uint32_t z[LIMBS], uint32_t x)
     defined(__powerpc64__) || defined(__ppc64__) || \
     defined(__mips64) || \
     (defined(__riscv_xlen) && __riscv_xlen == 64)
-#define P256M_USE_UINT64_ADDSUB
+#define P384M_USE_UINT64_ADDSUB
 #endif
 
 /* Use 64-bit add/sub when the CPU has an add-with-carry instruction.
@@ -114,7 +114,7 @@ static void uN_set32(uint32_t z[LIMBS], uint32_t x)
     defined(__RX__) || defined(__RX) || defined(__sh__) || \
     defined(__arc__) || defined(__tricore__) || defined(__CTC__) || \
     defined(__MICROBLAZE__)
-#define P256M_USE_UINT64_ADDSUB
+#define P384M_USE_UINT64_ADDSUB
 #endif
 
 /* Use 64-bit add/sub when the CPU has a "set less than" instruction.
@@ -126,13 +126,13 @@ static void uN_set32(uint32_t z[LIMBS], uint32_t x)
  * Use an allow-list of architectures known to have such instructions.
  */
 #if defined(__riscv) || defined(__mips__)
-#define P256M_USE_UINT64_ADDSUB
+#define P384M_USE_UINT64_ADDSUB
 #endif
 
 /* For testing only: force the 16-bit fallback in u32_addc() and u32_subc(),
  * so that it can be tested on hosts that would otherwise use 64-bit add/sub. */
-#if defined(P256M_TEST_NO_UINT64_ADDSUB) && defined(P256M_USE_UINT64_ADDSUB)
-#undef P256M_USE_UINT64_ADDSUB
+#if defined(P384M_TEST_NO_UINT64_ADDSUB) && defined(P384M_USE_UINT64_ADDSUB)
+#undef P384M_USE_UINT64_ADDSUB
 #endif
 
 /*
@@ -146,7 +146,7 @@ static void uN_set32(uint32_t z[LIMBS], uint32_t x)
  */
 static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
 {
-#if defined(P256M_USE_UINT64_ADDSUB)
+#if defined(P384M_USE_UINT64_ADDSUB)
     uint64_t sum = (uint64_t) carry + x + y;
     *z = (uint32_t) sum;
     return (uint32_t) (sum >> 32);
@@ -193,7 +193,7 @@ static uint32_t uN_add(uint32_t z[LIMBS],
  */
 static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
 {
-#if defined(P256M_USE_UINT64_ADDSUB)
+#if defined(P384M_USE_UINT64_ADDSUB)
     uint64_t diff = (uint64_t) x - y - carry;
     *z = (uint32_t) diff;
     return -(uint32_t) (diff >> 32);
@@ -625,7 +625,7 @@ mN_mod;
 /*
  * Data for Montgomery operations modulo the curve's p
  */
-static const mN_mod p256_p = {
+static const mN_mod p384_p = {
     {   /* the curve's p */
         0xFFFFFFFF, 0x00000000, 0x00000000, 0xFFFFFFFF,
         0xFFFFFFFE, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
@@ -642,7 +642,7 @@ static const mN_mod p256_p = {
 /*
  * Data for Montgomery operations modulo the curve's n
  */
-static const mN_mod p256_n = {
+static const mN_mod p384_n = {
     {   /* the curve's n */
         0xCCC52973, 0xECEC196A, 0x48B0A77A, 0x581A0DB2,
         0xF4372DDF, 0xC7634D81, 0xFFFFFFFF, 0xFFFFFFFF,
@@ -690,7 +690,7 @@ static void mN_add(uint32_t z[LIMBS],
 static void mN_add_p(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    mN_add(z, x, y, &p256_p);
+    mN_add(z, x, y, &p384_p);
 }
 
 /*
@@ -726,7 +726,7 @@ static void mN_sub(uint32_t z[LIMBS],
 static void mN_sub_p(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    mN_sub(z, x, y, &p256_p);
+    mN_sub(z, x, y, &p384_p);
 }
 
 /*
@@ -781,7 +781,7 @@ static void mN_mul(uint32_t z[LIMBS],
 static void mN_mul_p(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    mN_mul(z, x, y, &p256_p);
+    mN_mul(z, x, y, &p384_p);
 }
 
 /*
@@ -922,7 +922,7 @@ static void mN_to_bytes(uint8_t p[BYTES],
  * Points are represented in two coordinates system:
  *  - affine (x, y) - extended to represent 0 (see below)
  *  - jacobian (x:y:z)
- * In either case, coordinates are integers modulo p256_p and
+ * In either case, coordinates are integers modulo p384_p and
  * are always represented in the Montgomery domain.
  *
  * For background on jacobian coordinates, see for example [GECC] 3.2.2:
@@ -952,7 +952,7 @@ static void mN_to_bytes(uint8_t p[BYTES],
  *  y^2 = x^3 - 3*x + b
  * Compared to the standard, this is converted to the Montgomery domain.
  */
-static const uint32_t p256_b[LIMBS] = { /* b * 2^BITS mod p */
+static const uint32_t p384_b[LIMBS] = { /* b * 2^BITS mod p */
     0x9d412dcc, 0x08118871, 0x7a4c32ec, 0xf729add8,
     0x1920022e, 0x77f2209b, 0x94938ae2, 0xe3374bee,
     0x1f022094, 0xb62b21f4, 0x604fbff9, 0xcd08114b,
@@ -962,12 +962,12 @@ static const uint32_t p256_b[LIMBS] = { /* b * 2^BITS mod p */
  * The curve's conventional base point G.
  * Compared to the standard, coordinates converted to the Montgomery domain.
  */
-static const uint32_t p256_gx[LIMBS] = { /* G_x * 2^BITS mod p */
+static const uint32_t p384_gx[LIMBS] = { /* G_x * 2^BITS mod p */
     0x49c0b528, 0x3dd07566, 0xa0d6ce38, 0x20e378e2,
     0x541b4d6e, 0x879c3afc, 0x59a30eff, 0x64548684,
     0x614ede2b, 0x812ff723, 0x299e1513, 0x4d3aadc2,
 };
-static const uint32_t p256_gy[LIMBS] = { /* G_y * 2^BITS mod p */
+static const uint32_t p384_gy[LIMBS] = { /* G_y * 2^BITS mod p */
     0x4b03a4fe, 0x23043dad, 0x7bb4a9ac, 0xa1bfa8bf,
     0x2e83b050, 0x8bade756, 0x68f4ffd9, 0xc6c35219,
     0x3969a840, 0xdd800226, 0x5a15c5e9, 0x2b78abc2,
@@ -992,7 +992,7 @@ static uint32_t point_check(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
     mN_mul_p(rhs, rhs, x);      /* x^3 */
     for (unsigned i = 0; i < 3; i++)
         mN_sub_p(rhs, rhs, x);  /* x^3 - 3x */
-    mN_add_p(rhs, rhs, p256_b); /* x^3 - 3x + b */
+    mN_add_p(rhs, rhs, p384_b); /* x^3 - 3x + b */
 
     return uN_diff(lhs, rhs);
 }
@@ -1012,7 +1012,7 @@ static void point_to_affine(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     uint32_t t[LIMBS];
 
-    mN_inv(z, z, &p256_p);    /* z = z^-1 */
+    mN_inv(z, z, &p384_p);    /* z = z^-1 */
 
     mN_mul_p(t, z, z);        /* t = z^-2 */
     mN_mul_p(x, x, t);        /* x = x * z^-2 */
@@ -1145,7 +1145,7 @@ static void point_add_or_double_leaky(
     uint32_t z3[LIMBS];
     uN_cmov(x3, x1, 1);
     uN_cmov(y3, y1, 1);
-    mN_set32(z3, 1, &p256_p);
+    mN_set32(z3, 1, &p384_p);
 
     if (uN_diff(x1, x2) != 0) {
         // P != +- Q -> generic addition
@@ -1158,8 +1158,8 @@ static void point_add_or_double_leaky(
         point_to_affine(x3, y3, z3);
     } else {
         // P == -Q -> zero
-        mN_set32(x3, 0, &p256_p);
-        mN_set32(y3, 0, &p256_p);
+        mN_set32(x3, 0, &p384_p);
+        mN_set32(y3, 0, &p384_p);
     }
 }
 
@@ -1178,11 +1178,11 @@ static int point_from_bytes(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     int ret;
 
-    ret = mN_from_bytes(x, p, &p256_p);
+    ret = mN_from_bytes(x, p, &p384_p);
     if (ret != 0)
         return ret;
 
-    ret = mN_from_bytes(y, p + BYTES, &p256_p);
+    ret = mN_from_bytes(y, p + BYTES, &p384_p);
     if (ret != 0)
         return ret;
 
@@ -1199,8 +1199,8 @@ static int point_from_bytes(uint32_t x[LIMBS], uint32_t y[LIMBS],
 static void point_to_bytes(uint8_t p[2 * BYTES],
                            const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    mN_to_bytes(p,         x, &p256_p);
-    mN_to_bytes(p + BYTES, y, &p256_p);
+    mN_to_bytes(p,         x, &p384_p);
+    mN_to_bytes(p + BYTES, y, &p384_p);
 }
 
 /**********************************************************************
@@ -1240,7 +1240,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      *
      * Either way, we can compute s * P as s_odd * P'.
      */
-    uN_sub(s_odd, p256_n.m, s); /* no carry, result still in [1, n-1] */
+    uN_sub(s_odd, p384_n.m, s); /* no carry, result still in [1, n-1] */
     uint32_t negate = ~s[0] & 1;
     uN_cmov(s_odd, s, 1 - negate);
 
@@ -1251,7 +1251,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
     /* Initialize R = P' = (x:(-1)^negate * y:1) */
     uN_cmov(rx, px, 1);
     uN_cmov(ry, py, 1);
-    mN_set32(rz, 1, &p256_p);
+    mN_set32(rz, 1, &p384_p);
     uN_cmov(ry, py_neg, negate);
 
     /*
@@ -1304,7 +1304,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * once we know whether s_odd == n-2, and use it instead of R then.
      */
     uN_set32(py_use, 2);
-    uN_sub(py_use, p256_n.m, py_use);   /* n - 2, no carry */
+    uN_sub(py_use, p384_n.m, py_use);   /* n - 2, no carry */
     uint32_t diff = uN_diff(s_odd, py_use);
     uint32_t is_nm2 = 1 - ((diff | -diff) >> 31);
 
@@ -1312,7 +1312,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
     uN_cmov(s_odd, px, 1);
     uN_cmov(py_use, py_neg, 1);
     uN_cmov(py_use, py, negate);
-    mN_set32(py_neg, 1, &p256_p);
+    mN_set32(py_neg, 1, &p384_p);
     point_double(s_odd, py_use, py_neg);
 
     uN_cmov(rx, s_odd, is_nm2);
@@ -1335,7 +1335,7 @@ static int scalar_from_bytes(uint32_t s[LIMBS], const uint8_t p[BYTES])
     uN_from_bytes(s, p);
 
     uint32_t r[LIMBS];
-    uint32_t lt_n = uN_sub(r, s, p256_n.m);
+    uint32_t lt_n = uN_sub(r, s, p384_n.m);
 
     uN_set32(r, 1);
     uint32_t lt_1 = uN_sub(r, s, r);
@@ -1365,7 +1365,7 @@ static int scalar_gen_with_pub(uint8_t sbytes[BYTES], uint32_t s[LIMBS],
         if (nb_tried++ >= 4)
             return -1;
 
-        ret = p256_generate_random(sbytes, BYTES);
+        ret = p384_generate_random(sbytes, BYTES);
         CT_POISON(sbytes, BYTES);
         if (ret != 0)
             return -1;
@@ -1376,7 +1376,7 @@ static int scalar_gen_with_pub(uint8_t sbytes[BYTES], uint32_t s[LIMBS],
     while (ret != 0);
 
     /* compute and ouput the associated public key */
-    scalar_mult(x, y, p256_gx, p256_gy, s);
+    scalar_mult(x, y, p384_gx, p384_gy, s);
 
     /* the associated public key is not a secret */
     CT_UNPOISON(x, BYTES);
@@ -1388,13 +1388,13 @@ static int scalar_gen_with_pub(uint8_t sbytes[BYTES], uint32_t s[LIMBS],
 /*
  * ECDH/ECDSA generate pair
  */
-int p256_gen_keypair(uint8_t priv[BYTES], uint8_t pub[2 * BYTES])
+int p384_gen_keypair(uint8_t priv[BYTES], uint8_t pub[2 * BYTES])
 {
     uint32_t s[LIMBS], x[LIMBS], y[LIMBS];
     int ret = scalar_gen_with_pub(priv, s, x, y);
     zeroize(s, sizeof s);
     if (ret != 0)
-        return P256_RANDOM_FAILED;
+        return P384_RANDOM_FAILED;
 
     point_to_bytes(pub, x, y);
     return 0;
@@ -1409,7 +1409,7 @@ int p256_gen_keypair(uint8_t priv[BYTES], uint8_t pub[2 * BYTES])
 /*
  * ECDH compute shared secret
  */
-int p256_ecdh_shared_secret(uint8_t secret[BYTES],
+int p384_ecdh_shared_secret(uint8_t secret[BYTES],
                             const uint8_t priv[BYTES],
                             const uint8_t peer[2 * BYTES])
 {
@@ -1421,19 +1421,19 @@ int p256_ecdh_shared_secret(uint8_t secret[BYTES],
     ret = scalar_from_bytes(s, priv);
     CT_UNPOISON(&ret, sizeof ret);
     if (ret != 0) {
-        ret = P256_INVALID_PRIVKEY;
+        ret = P384_INVALID_PRIVKEY;
         goto cleanup;
     }
 
     ret = point_from_bytes(px, py, peer);
     if (ret != 0) {
-        ret = P256_INVALID_PUBKEY;
+        ret = P384_INVALID_PUBKEY;
         goto cleanup;
     }
 
     scalar_mult(x, y, px, py, s);
 
-    mN_to_bytes(secret, x, &p256_p);
+    mN_to_bytes(secret, x, &p384_p);
     CT_UNPOISON(secret, BYTES);
 
 cleanup:
@@ -1459,7 +1459,7 @@ cleanup:
 static void ecdsa_mN_mod_n(uint32_t x[LIMBS])
 {
     uint32_t t[LIMBS];
-    uint32_t c = uN_sub(t, x, p256_n.m);
+    uint32_t c = uN_sub(t, x, p384_n.m);
     uN_cmov(x, t, 1 - c);
 }
 
@@ -1494,13 +1494,13 @@ static void ecdsa_mN_from_hash(uint32_t z[LIMBS],
     ecdsa_mN_mod_n(z);
 
     /* map to Montgomery domain */
-    mN_prep(z, &p256_n);
+    mN_prep(z, &p384_n);
 }
 
 /*
  * ECDSA sign
  */
-int p256_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
+int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
                     const uint8_t *hash, size_t hlen)
 {
     CT_POISON(priv, BYTES);
@@ -1522,22 +1522,22 @@ int p256_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
      * haven't read the private key yet so we kb isn't sensitive yet */
     ret = scalar_gen_with_pub(kb, k, xr, t3);   /* xr = x_coord(k * G) */
     if (ret != 0)
-        return P256_RANDOM_FAILED;
-    mN_prep(k, &p256_n);
+        return P384_RANDOM_FAILED;
+    mN_prep(k, &p384_n);
 
     /* 2. Convert xr to an integer */
-    mN_done(xr, &p256_p);
+    mN_done(xr, &p384_p);
 
     /* 3. Reduce xr mod n (extra: output it while at it) */
     ecdsa_mN_mod_n(xr);    /* xr = int(xr) mod n */
 
     /* xr is public data so it's OK to use a branch */
     if (uN_diff0(xr) == 0)
-        return P256_RANDOM_FAILED;
+        return P384_RANDOM_FAILED;
 
     uN_to_bytes(sig, xr);
 
-    mN_prep(xr, &p256_n);
+    mN_prep(xr, &p384_n);
 
     /* 4. Skipped - we take the hash as an input, not the message */
 
@@ -1550,13 +1550,13 @@ int p256_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     ret = scalar_from_bytes(t4, priv);   /* t4 = dU (integer domain) */
     CT_UNPOISON(&ret, sizeof ret); /* Result of input validation */
     if (ret != 0)
-        return P256_INVALID_PRIVKEY;
-    mN_prep(t4, &p256_n);         /* t4 = dU (Montgomery domain) */
+        return P384_INVALID_PRIVKEY;
+    mN_prep(t4, &p384_n);         /* t4 = dU (Montgomery domain) */
 
-    mN_inv(k, k, &p256_n);        /* k^-1 */
-    mN_mul(t4, xr, t4, &p256_n);  /* t4 = r * dU */
-    mN_add(t4, t3, t4, &p256_n);  /* t4 = e + r * dU */
-    mN_mul(t4, k, t4, &p256_n);   /* t4 = s = k^-1 * (e + r * dU) */
+    mN_inv(k, k, &p384_n);        /* k^-1 */
+    mN_mul(t4, xr, t4, &p384_n);  /* t4 = r * dU */
+    mN_add(t4, t3, t4, &p384_n);  /* t4 = e + r * dU */
+    mN_mul(t4, k, t4, &p384_n);   /* t4 = s = k^-1 * (e + r * dU) */
     zeroize(k, sizeof k);
 
     /* 7. Output s (r already outputed at step 3) */
@@ -1564,17 +1564,17 @@ int p256_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     if (uN_diff0(t4) == 0) {
         /* undo early output of r */
         uN_to_bytes(sig, t4);
-        return P256_RANDOM_FAILED;
+        return P384_RANDOM_FAILED;
     }
-    mN_to_bytes(sig + BYTES, t4, &p256_n);
+    mN_to_bytes(sig + BYTES, t4, &p384_n);
 
-    return P256_SUCCESS;
+    return P384_SUCCESS;
 }
 
 /*
  * ECDSA verify
  */
-int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
+int p384_ecdsa_verify(const uint8_t sig[2 * BYTES],
                       const uint8_t pub[2 * BYTES],
                       const uint8_t *hash, size_t hlen)
 {
@@ -1589,10 +1589,10 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
     uint32_t r[LIMBS], s[LIMBS];
     ret = scalar_from_bytes(r, sig);
     if (ret != 0)
-        return P256_INVALID_SIGNATURE;
+        return P384_INVALID_SIGNATURE;
     ret = scalar_from_bytes(s, sig + BYTES);
     if (ret != 0)
-        return P256_INVALID_SIGNATURE;
+        return P384_INVALID_SIGNATURE;
 
     /* 2. Skipped - we take the hash as an input, not the message */
 
@@ -1602,21 +1602,21 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
 
     /* 4. Compute u1 = e * s^-1 and u2 = r * s^-1 */
     uint32_t u1[LIMBS], u2[LIMBS];
-    mN_prep(s, &p256_n);           /* s in Montgomery domain */
-    mN_inv(s, s, &p256_n);         /* s = s^-1 mod n */
-    mN_mul(u1, e, s, &p256_n);     /* u1 = e * s^-1 mod n */
-    mN_done(u1, &p256_n);          /* u1 out of Montgomery domain */
+    mN_prep(s, &p384_n);           /* s in Montgomery domain */
+    mN_inv(s, s, &p384_n);         /* s = s^-1 mod n */
+    mN_mul(u1, e, s, &p384_n);     /* u1 = e * s^-1 mod n */
+    mN_done(u1, &p384_n);          /* u1 out of Montgomery domain */
 
     uN_cmov(u2, r, 1);
-    mN_prep(u2, &p256_n);          /* r in Montgomery domain */
-    mN_mul(u2, u2, s, &p256_n);    /* u2 = r * s^-1 mod n */
-    mN_done(u2, &p256_n);          /* u2 out of Montgomery domain */
+    mN_prep(u2, &p384_n);          /* r in Montgomery domain */
+    mN_mul(u2, u2, s, &p384_n);    /* u2 = r * s^-1 mod n */
+    mN_done(u2, &p384_n);          /* u2 out of Montgomery domain */
 
     /* 5. Compute R (and re-use (u1, u2) to store its coordinates */
     uint32_t px[LIMBS], py[LIMBS];
     ret = point_from_bytes(px, py, pub);
     if (ret != 0)
-        return P256_INVALID_PUBKEY;
+        return P384_INVALID_PUBKEY;
 
     scalar_mult(e, s, px, py, u2);      /* (e, s) = R2 = u2 * Qu */
 
@@ -1625,7 +1625,7 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
         uN_cmov(u1, e, 1);
         /* we don't care about the y coordinate */
     } else {
-        scalar_mult(px, py, p256_gx, p256_gy, u1); /* (px, py) = R1 = u1 * G */
+        scalar_mult(px, py, p384_gx, p384_gy, u1); /* (px, py) = R1 = u1 * G */
 
         /* (u1, u2) = R = R1 + R2 */
         point_add_or_double_leaky(u1, u2, px, py, e, s);
@@ -1634,7 +1634,7 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
     }
 
     /* 6. Convert xR to an integer */
-    mN_done(u1, &p256_p);
+    mN_done(u1, &p384_p);
 
     /* 7. Reduce xR mod n */
     ecdsa_mN_mod_n(u1);
@@ -1642,7 +1642,7 @@ int p256_ecdsa_verify(const uint8_t sig[2 * BYTES],
     /* 8. Compare xR mod n to r */
     uint32_t diff = uN_diff(u1, r);
     if (diff == 0)
-        return P256_SUCCESS;
+        return P384_SUCCESS;
 
-    return P256_INVALID_SIGNATURE;
+    return P384_INVALID_SIGNATURE;
 }

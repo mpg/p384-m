@@ -9,10 +9,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "p256-m.h"
+#include "p384-m.h"
 
 /* test version based on stdlib - never do this in production! */
-int p256_generate_random(uint8_t *output, unsigned output_size)
+int p384_generate_random(uint8_t *output, unsigned output_size)
 {
     for (unsigned i = 0; i < output_size; i++) {
         output[i] = (uint8_t) rand();
@@ -35,10 +35,10 @@ int main(void)
 
     for (unsigned i = 0; i < TIMES; i++)
     {
-        ret |= p256_gen_keypair(priv, pub);
-        ret |= p256_ecdh_shared_secret(secret, priv, pub);
-        ret |= p256_ecdsa_sign(sig, priv, hash, sizeof hash);
-        ret |= p256_ecdsa_verify(sig, pub, hash, sizeof hash);
+        ret |= p384_gen_keypair(priv, pub);
+        ret |= p384_ecdh_shared_secret(secret, priv, pub);
+        ret |= p384_ecdsa_sign(sig, priv, hash, sizeof hash);
+        ret |= p384_ecdsa_verify(sig, pub, hash, sizeof hash);
     }
 
     return ret;

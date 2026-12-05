@@ -1,13 +1,13 @@
 #!/bin/sh
 
-# Print the size of p256-m.o with GCC and Clang on selected cores.
+# Print the size of p384-m.o with GCC and Clang on selected cores.
 #
 # Author: Manuel Pégourié-Gonnard.
 # SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
 set -eu
 
-SRC=p256-m.c
+SRC=p384-m.c
 CFLAGS_COMMON="-Werror --std=c99 -fomit-frame-pointer -mthumb $SRC"
 
 # Prevent GCC from turning loops into calls to memset() and friends,

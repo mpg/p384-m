@@ -17,7 +17,7 @@ set -eu
 # Anything capable of running gcc has CT 64-bit mul in practice
 gcc --std=c99 -Werror -Wall -Wextra -pedantic \
     -march=native -DMUL64_IS_CONSTANT_TIME \
-    -Os -g -DTIMES=$TIMES p256-m.c prof.c -o prof-gpt
+    -Os -g -DTIMES=$TIMES p384-m.c prof.c -o prof-gpt
 
 # for some reason compiling with -lprofile doesn't seem to work for me, so
 # using LD_PRELOAD instead

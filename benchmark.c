@@ -12,10 +12,10 @@
 #include <sys/time.h>
 #include <inttypes.h>
 
-#include "p256-m.h"
+#include "p384-m.h"
 
 /* test version based on stdlib - never do this in production! */
-int p256_generate_random(uint8_t *output, unsigned output_size)
+int p384_generate_random(uint8_t *output, unsigned output_size)
 {
     for (unsigned i = 0; i < output_size; i++) {
         output[i] = (uint8_t) rand();
@@ -31,7 +31,7 @@ static uint64_t usec(void)
     return (uint64_t) tv.tv_sec * 1000000 + (uint64_t) tv.tv_usec;
 }
 
-#define SUCCESS     P256_SUCCESS
+#define SUCCESS     P384_SUCCESS
 #define TIMES       100
 #define TIMEIT(N, CODE)                                             \
 do {                                                                \
@@ -66,10 +66,10 @@ int main(void)
     memset(hash, 0xa5, sizeof hash);
 
     for (unsigned i = 0; i < RUNS; i++) {
-        TIMEIT(0, p256_gen_keypair(priv, pub));
-        TIMEIT(1, p256_ecdh_shared_secret(secret, priv, pub));
-        TIMEIT(2, p256_ecdsa_sign(sig, priv, hash, sizeof hash));
-        TIMEIT(3, p256_ecdsa_verify(sig, pub, hash, sizeof hash));
+        TIMEIT(0, p384_gen_keypair(priv, pub));
+        TIMEIT(1, p384_ecdh_shared_secret(secret, priv, pub));
+        TIMEIT(2, p384_ecdsa_sign(sig, priv, hash, sizeof hash));
+        TIMEIT(3, p384_ecdsa_verify(sig, pub, hash, sizeof hash));
     }
 
     for (unsigned n = 0; n < 4; n++) {

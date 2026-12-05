@@ -16,8 +16,8 @@ for CPU in m0 m4 a7; do
     arm-none-eabi-gcc -c -fdump-rtl-dfinish -fstack-usage \
         -Os -fno-tree-loop-distribute-patterns \
         -fomit-frame-pointer -mthumb -mcpu=cortex-$CPU \
-        p256-m.c
-    python3 wcs.py | sed -n 's/^..p256-m.c *p256_/p256_/p' > stack.out
+        p384-m.c
+    python3 wcs.py | sed -n 's/^..p384-m.c *p384_/p384_/p' > stack.out
     cat stack.out
     if grep -q unbounded stack.out; then
         UNBOUNDED=1

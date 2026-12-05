@@ -4,14 +4,14 @@
 # Author: Manuel Pégourié-Gonnard.
 # SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
-"""Generate test data for p256-m's curve and related functions.
+"""Generate test data for p384-m's curve and related functions.
 
 Usage:
     gen-test-data.py                    print test-data.h
     gen-test-data.py --check-code FILE  check the curve's constants in FILE
     gen-test-data.py --update-code FILE write the curve's constants in FILE
 
-The curve is selected below; the constants in p256-m.c are generated from it
+The curve is selected below; the constants in p384-m.c are generated from it
 as well (with --update-code), and make checks that they match.
 """
 
@@ -22,7 +22,7 @@ import sys
 from ecc import (ModInt, p256, p256_tvs, p384, p384_tvs,
                   ecdsa_modint_from_hash, EcdsaSigner)
 
-# The curve that p256-m.c implements, and its test vectors
+# The curve that p384-m.c implements, and its test vectors
 curve, tvs = p384, p384_tvs
 
 base = 2**32
@@ -54,9 +54,9 @@ def is_prime(m, rounds=64):
 
 
 def check_curve(c, bits):
-    """Check the assumptions that p256-m.c makes about the curve.
+    """Check the assumptions that p384-m.c makes about the curve.
 
-    See "Assumptions on the curve" in p256-m.c: each check here matches an
+    See "Assumptions on the curve" in p384-m.c: each check here matches an
     item there.
     """
     # p and n are odd primes, with m % 2^32 >= 2
@@ -165,7 +165,7 @@ def com(msg):
 
 
 def code_constants():
-    """Return the definitions of the curve's constants in p256-m.c.
+    """Return the definitions of the curve's constants in p384-m.c.
 
     Each one is a list of lines, from its first line to its closing "};".
     """
@@ -177,7 +177,7 @@ def code_constants():
     for name, m in (('p', curve.p), ('n', curve.n)):
         R2 = top * top % m
         ni = -pow(m, -1, base) % base
-        lines = ['static const mN_mod p256_%s = {' % name,
+        lines = ['static const mN_mod p384_%s = {' % name,
                  "    {   /* the curve's %s */" % name]
         lines += ['        ' + line for line in limbs(m, '08X')]
         lines += ['    },', '    {   /* 2^(2*BITS) mod %s */' % name]
@@ -186,7 +186,7 @@ def code_constants():
         defs.append(lines)
     for name, val, label in (('b', curve.b, 'b'),
                              ('gx', curve.gx, 'G_x'), ('gy', curve.gy, 'G_y')):
-        lines = ['static const uint32_t p256_%s[LIMBS] = '
+        lines = ['static const uint32_t p384_%s[LIMBS] = '
                  '{ /* %s * 2^BITS mod p */' % (name, label)]
         lines += ['    ' + line for line in limbs(int(val * Rp), '08x')]
         lines += ['};']
@@ -195,7 +195,7 @@ def code_constants():
 
 
 def check_or_update_code(path, update):
-    """Check (or update) the curve's constants in p256-m.c."""
+    """Check (or update) the curve's constants in p384-m.c."""
     with open(path) as f:
         code = f.read().split('\n')
     ok = True

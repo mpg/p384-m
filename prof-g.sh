@@ -14,7 +14,7 @@ set -eu
 # Anything capable of running gcc has CT 64-bit mul in practice
 gcc --std=c99 -Werror -Wall -Wextra -pedantic \
     -march=native -DMUL64_IS_CONSTANT_TIME \
-    -Os -g -pg --static -DTIMES=$TIMES p256-m.c prof.c -o prof-g
+    -Os -g -pg --static -DTIMES=$TIMES p384-m.c prof.c -o prof-g
 
 ./prof-g
 

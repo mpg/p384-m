@@ -1,4 +1,4 @@
-How to build and run p256-m test suites on Mbed-enabled targets
+How to build and run p384-m test suites on Mbed-enabled targets
 ===============================================================
 
 **Legacy:** this project relies on Mbed OS and Mbed CLI, which have reached

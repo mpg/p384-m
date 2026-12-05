@@ -1,5 +1,5 @@
 /*
- * Open-box testing of curve P-256 (ECDH and ECDSA)
+ * Open-box testing of curve P-384 (ECDH and ECDSA)
  *
  * - unit-tests for static functions (by including the C file)
  * - tests using a fixed RNG (and knowledge of how it's used)
@@ -8,7 +8,7 @@
  * SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
  */
 
-#include "p256-m.c"
+#include "p384-m.c"
 #include "test-data.h"
 #include "test-common.h"
 
@@ -134,15 +134,15 @@ static void assert_madd(void)
     uint32_t z[LIMBS];
 
     /* x + y < p */
-    mN_add(z, p256_n.m, word, &p256_p);
+    mN_add(z, p384_n.m, word, &p384_p);
     assert(memcmp(z, npwmp, sizeof z) == 0);
 
     /* p <= x + y < 2^BITS */
-    mN_add(z, p256_n.m, bmid, &p256_p);
+    mN_add(z, p384_n.m, bmid, &p384_p);
     assert(memcmp(z, npbmp, sizeof z) == 0);
 
     /* x + y >= 2^BITS */
-    mN_add(z, p256_n.m, p256_n.m, &p256_p);
+    mN_add(z, p384_n.m, p384_n.m, &p384_p);
     assert(memcmp(z, npnmp, sizeof z) == 0);
 }
 
@@ -151,19 +151,19 @@ static void assert_msub(void)
     uint32_t z[LIMBS];
 
     /* x > y */
-    mN_sub(z, one, zero, &p256_p);
+    mN_sub(z, one, zero, &p384_p);
     assert(memcmp(z, one, sizeof z) == 0);
 
     /* x == y */
-    mN_sub(z, one, one, &p256_p);
+    mN_sub(z, one, one, &p384_p);
     assert(memcmp(z, zero, sizeof z) == 0);
 
     /* x < y by few */
-    mN_sub(z, zero, one, &p256_p);
+    mN_sub(z, zero, one, &p384_p);
     assert(memcmp(z, pm1, sizeof z) == 0);
 
     /* x < y by far */
-    mN_sub(z, zero, pm1, &p256_p);
+    mN_sub(z, zero, pm1, &p384_p);
     assert(memcmp(z, one, sizeof z) == 0);
 }
 
@@ -171,10 +171,10 @@ static void assert_mmul(void)
 {
     uint32_t z[LIMBS];
 
-    mN_mul(z, r, s, &p256_p);
+    mN_mul(z, r, s, &p384_p);
     assert(memcmp(z, rsRip, sizeof z) == 0);
 
-    mN_mul(z, r, s, &p256_n);
+    mN_mul(z, r, s, &p384_n);
     assert(memcmp(z, rsRin, sizeof z) == 0);
 }
 
@@ -186,12 +186,12 @@ static void assert_prep_mul_done(void)
     memcpy(rm, r, sizeof rm);
     memcpy(sm, s, sizeof rm);
 
-    mN_prep(rm, &p256_p);
-    mN_prep(sm, &p256_p);
+    mN_prep(rm, &p384_p);
+    mN_prep(sm, &p384_p);
 
-    mN_mul(z, rm, sm, &p256_p);
+    mN_mul(z, rm, sm, &p384_p);
 
-    mN_done(z, &p256_p);
+    mN_done(z, &p384_p);
 
     assert(memcmp(z, rtsmp, sizeof z) == 0);
 
@@ -199,12 +199,12 @@ static void assert_prep_mul_done(void)
     memcpy(rm, r, sizeof rm);
     memcpy(sm, s, sizeof rm);
 
-    mN_prep(rm, &p256_n);
-    mN_prep(sm, &p256_n);
+    mN_prep(rm, &p384_n);
+    mN_prep(sm, &p384_n);
 
-    mN_mul(z, rm, sm, &p256_n);
+    mN_mul(z, rm, sm, &p384_n);
 
-    mN_done(z, &p256_n);
+    mN_done(z, &p384_n);
 
     assert(memcmp(z, rtsmn, sizeof z) == 0);
 }
@@ -214,21 +214,21 @@ static void assert_inv(void)
     uint32_t rm[LIMBS], z[LIMBS];
 
     memcpy(rm, r, sizeof rm);
-    mN_prep(rm, &p256_p);
-    mN_inv(z, rm, &p256_p);
-    mN_done(z, &p256_p);
+    mN_prep(rm, &p384_p);
+    mN_inv(z, rm, &p384_p);
+    mN_done(z, &p384_p);
     assert(memcmp(z, rip, sizeof z) == 0);
 
     memcpy(rm, r, sizeof rm);
-    mN_prep(rm, &p256_n);
-    mN_inv(z, rm, &p256_n);
-    mN_done(z, &p256_n);
+    mN_prep(rm, &p384_n);
+    mN_inv(z, rm, &p384_n);
+    mN_done(z, &p384_n);
     assert(memcmp(z, rin, sizeof z) == 0);
 
     /* Special case: rm == 0 */
-    mN_set32(rm, 0, &p256_p);
-    mN_inv(z, rm, &p256_p);
-    mN_done(z, &p256_p);
+    mN_set32(rm, 0, &p384_p);
+    mN_inv(z, rm, &p384_p);
+    mN_done(z, &p384_p);
     assert(memcmp(z, zero, sizeof z) == 0);
 }
 
@@ -239,28 +239,28 @@ static void assert_mbytes(void)
     uint8_t p[BYTES];
 
     /* mod p */
-    ret = mN_from_bytes(z, rbytes, &p256_p);
+    ret = mN_from_bytes(z, rbytes, &p384_p);
     assert(ret == 0);
     assert(memcmp(z, rmontp, sizeof z) == 0);
 
-    mN_to_bytes(p, z, &p256_p);
+    mN_to_bytes(p, z, &p384_p);
     assert(memcmp(p, rbytes, sizeof p) == 0);
 
     /* mod n */
-    ret = mN_from_bytes(z, rbytes, &p256_n);
+    ret = mN_from_bytes(z, rbytes, &p384_n);
     assert(ret == 0);
     assert(memcmp(z, rmontn, sizeof z) == 0);
 
-    mN_to_bytes(p, z, &p256_n);
+    mN_to_bytes(p, z, &p384_n);
     assert(memcmp(p, rbytes, sizeof p) == 0);
 
     /* too large by one, mod p and n */
-    uN_to_bytes(p, p256_p.m);
-    ret = mN_from_bytes(z, p, &p256_p);
+    uN_to_bytes(p, p384_p.m);
+    ret = mN_from_bytes(z, p, &p384_p);
     assert(ret == -1);
 
-    uN_to_bytes(p, p256_n.m);
-    ret = mN_from_bytes(z, p, &p256_n);
+    uN_to_bytes(p, p384_n.m);
+    ret = mN_from_bytes(z, p, &p384_n);
     assert(ret == -1);
 }
 
@@ -268,26 +268,26 @@ static void assert_pt_params(void)
 {
     uint32_t z[LIMBS];
 
-    uN_cmov(z, p256_b, 1);
-    mN_done(z, &p256_p);
+    uN_cmov(z, p384_b, 1);
+    mN_done(z, &p384_p);
     assert(memcmp(z, b_raw, sizeof z) == 0);
 
-    uN_cmov(z, p256_gx, 1);
-    mN_done(z, &p256_p);
+    uN_cmov(z, p384_gx, 1);
+    mN_done(z, &p384_p);
     assert(memcmp(z, gx_raw, sizeof z) == 0);
 
-    uN_cmov(z, p256_gy, 1);
-    mN_done(z, &p256_p);
+    uN_cmov(z, p384_gy, 1);
+    mN_done(z, &p384_p);
     assert(memcmp(z, gy_raw, sizeof z) == 0);
 }
 
 static void assert_pt_check(void)
 {
-    assert(point_check(p256_gx, p256_gy) == 0);
+    assert(point_check(p384_gx, p384_gy) == 0);
 
-    assert(point_check(p256_gx, p256_gx) != 0);
-    assert(point_check(p256_gy, p256_gx) != 0);
-    assert(point_check(p256_gy, p256_gy) != 0);
+    assert(point_check(p384_gx, p384_gx) != 0);
+    assert(point_check(p384_gy, p384_gx) != 0);
+    assert(point_check(p384_gy, p384_gy) != 0);
 }
 
 static void assert_pt_affine(void)
@@ -300,13 +300,13 @@ static void assert_pt_affine(void)
 
     point_to_affine(x, y, z);
 
-    assert(memcmp(x, p256_gx, sizeof x) == 0);
-    assert(memcmp(y, p256_gy, sizeof y) == 0);
+    assert(memcmp(x, p384_gx, sizeof x) == 0);
+    assert(memcmp(y, p384_gy, sizeof y) == 0);
 
     /* Special case: z == 0 (that is, input point is 0) */
-    mN_set32(x, 1, &p256_p);
-    mN_set32(y, 1, &p256_p);
-    mN_set32(z, 0, &p256_p);
+    mN_set32(x, 1, &p384_p);
+    mN_set32(y, 1, &p384_p);
+    mN_set32(z, 0, &p384_p);
 
     point_to_affine(x, y, z);
 
@@ -325,8 +325,8 @@ static void assert_pt_double(void)
     point_double(dx, dy, dz);
 
     point_to_affine(dx, dy, dz);
-    mN_done(dx, &p256_p);
-    mN_done(dy, &p256_p);
+    mN_done(dx, &p384_p);
+    mN_done(dy, &p384_p);
 
     assert(memcmp(dx, g2x, sizeof dx) == 0);
     assert(memcmp(dy, g2y, sizeof dy) == 0);
@@ -338,8 +338,8 @@ static void assert_pt_add(void)
 
     uN_cmov(mg2x, g2x, 1);
     uN_cmov(mg2y, g2y, 1);
-    mN_prep(mg2x, &p256_p);
-    mN_prep(mg2y, &p256_p);
+    mN_prep(mg2x, &p384_p);
+    mN_prep(mg2y, &p384_p);
 
     uN_cmov(tx, jac_gx, 1);
     uN_cmov(ty, jac_gy, 1);
@@ -348,8 +348,8 @@ static void assert_pt_add(void)
     point_add(tx, ty, tz, mg2x, mg2y);
 
     point_to_affine(tx, ty, tz);
-    mN_done(tx, &p256_p);
-    mN_done(ty, &p256_p);
+    mN_done(tx, &p384_p);
+    mN_done(ty, &p384_p);
 
     assert(memcmp(tx, g3x, sizeof tx) == 0);
     assert(memcmp(ty, g3y, sizeof ty) == 0);
@@ -362,34 +362,34 @@ static void assert_pt_add_or_double(void)
     /* r = 2G + G (generic addition) */
     uN_cmov(mx, g2x, 1);
     uN_cmov(my, g2y, 1);
-    mN_prep(mx, &p256_p);
-    mN_prep(my, &p256_p);
+    mN_prep(mx, &p384_p);
+    mN_prep(my, &p384_p);
 
-    point_add_or_double_leaky(rx, ry, mx, my, p256_gx, p256_gy);
+    point_add_or_double_leaky(rx, ry, mx, my, p384_gx, p384_gy);
 
-    mN_done(rx, &p256_p);
-    mN_done(ry, &p256_p);
+    mN_done(rx, &p384_p);
+    mN_done(ry, &p384_p);
 
     assert(memcmp(rx, g3x, sizeof rx) == 0);
     assert(memcmp(ry, g3y, sizeof ry) == 0);
 
     /* r = G + G (double) */
-    point_add_or_double_leaky(rx, ry, p256_gx, p256_gy, p256_gx, p256_gy);
+    point_add_or_double_leaky(rx, ry, p384_gx, p384_gy, p384_gx, p384_gy);
 
-    mN_done(rx, &p256_p);
-    mN_done(ry, &p256_p);
+    mN_done(rx, &p384_p);
+    mN_done(ry, &p384_p);
 
     assert(memcmp(rx, g2x, sizeof rx) == 0);
     assert(memcmp(ry, g2y, sizeof ry) == 0);
 
     /* r = (-G) + G (zero) */
     uN_cmov(my, g1yn, 1);
-    mN_prep(my, &p256_p);
+    mN_prep(my, &p384_p);
 
-    point_add_or_double_leaky(rx, ry, p256_gx, my, p256_gx, p256_gy);
+    point_add_or_double_leaky(rx, ry, p384_gx, my, p384_gx, p384_gy);
 
-    mN_done(rx, &p256_p);
-    mN_done(ry, &p256_p);
+    mN_done(rx, &p384_p);
+    mN_done(ry, &p384_p);
 
     assert(memcmp(rx, zero, sizeof rx) == 0);
     assert(memcmp(ry, zero, sizeof rx) == 0);
@@ -404,19 +404,19 @@ static void assert_pt_bytes(void)
     /* valid */
     ret = point_from_bytes(x, y, gbytes);
     assert(ret == 0);
-    assert(memcmp(x, p256_gx, sizeof x) == 0);
-    assert(memcmp(y, p256_gy, sizeof y) == 0);
+    assert(memcmp(x, p384_gx, sizeof x) == 0);
+    assert(memcmp(y, p384_gy, sizeof y) == 0);
 
     point_to_bytes(p, x, y);
     assert(memcmp(p, gbytes, sizeof p) == 0);
 
     /* invalid: x or y too big, (x, y) not on curve */
-    uN_to_bytes(p, p256_p.m);
+    uN_to_bytes(p, p384_p.m);
     ret = point_from_bytes(x, y, p);
     assert(ret != 0);
 
     uN_to_bytes(p, one);
-    uN_to_bytes(p + BYTES, p256_p.m);
+    uN_to_bytes(p + BYTES, p384_p.m);
     ret = point_from_bytes(x, y, p);
     assert(ret != 0);
 
@@ -432,77 +432,77 @@ static void assert_scalar_mult(void)
 
     /* 1 * g */
     uN_set32(k, 1);
-    scalar_mult(x, y, p256_gx, p256_gy, k);
-    assert(memcmp(x, p256_gx, sizeof x) == 0);
-    assert(memcmp(y, p256_gy, sizeof y) == 0);
+    scalar_mult(x, y, p384_gx, p384_gy, k);
+    assert(memcmp(x, p384_gx, sizeof x) == 0);
+    assert(memcmp(y, p384_gy, sizeof y) == 0);
 
     /* 2 * g */
     uN_set32(k, 2);
-    scalar_mult(x, y, p256_gx, p256_gy, k);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    scalar_mult(x, y, p384_gx, p384_gy, k);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, g2x, sizeof x) == 0);
     assert(memcmp(y, g2y, sizeof y) == 0);
 
     /* 3 * g */
     uN_set32(k, 3);
-    scalar_mult(x, y, p256_gx, p256_gy, k);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    scalar_mult(x, y, p384_gx, p384_gy, k);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, g3x, sizeof x) == 0);
     assert(memcmp(y, g3y, sizeof y) == 0);
 
     /* (n-1) * g */
-    uN_sub(k, p256_n.m, one);
-    scalar_mult(x, y, p256_gx, p256_gy, k);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    uN_sub(k, p384_n.m, one);
+    scalar_mult(x, y, p384_gx, p384_gy, k);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, gx_raw, sizeof x) == 0);
     assert(memcmp(y, g1yn, sizeof y) == 0);
 
     /* (n-2) * g */
     uN_sub(k, k, one);
-    scalar_mult(x, y, p256_gx, p256_gy, k);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    scalar_mult(x, y, p384_gx, p384_gy, k);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, g2x, sizeof x) == 0);
     assert(memcmp(y, g2yn, sizeof y) == 0);
 
     /* (n-3) * g */
     uN_sub(k, k, one);
-    scalar_mult(x, y, p256_gx, p256_gy, k);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    scalar_mult(x, y, p384_gx, p384_gy, k);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, g3x, sizeof x) == 0);
     assert(memcmp(y, g3yn, sizeof y) == 0);
 
     /* rG then s(rG) */
-    scalar_mult(x, y, p256_gx, p256_gy, r);
+    scalar_mult(x, y, p384_gx, p384_gy, r);
     uN_cmov(xx, x, 1);
     uN_cmov(yy, y, 1);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, rgx, sizeof x) == 0);
     assert(memcmp(y, rgy, sizeof y) == 0);
 
     scalar_mult(x, y, xx, yy, s);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, rsgx, sizeof x) == 0);
     assert(memcmp(y, rsgy, sizeof y) == 0);
 
     /* sG then r(sG) */
-    scalar_mult(x, y, p256_gx, p256_gy, s);
+    scalar_mult(x, y, p384_gx, p384_gy, s);
     uN_cmov(xx, x, 1);
     uN_cmov(yy, y, 1);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, sgx, sizeof x) == 0);
     assert(memcmp(y, sgy, sizeof y) == 0);
 
     scalar_mult(x, y, xx, yy, r);
-    mN_done(x, &p256_p);
-    mN_done(y, &p256_p);
+    mN_done(x, &p384_p);
+    mN_done(y, &p384_p);
     assert(memcmp(x, rsgx, sizeof x) == 0);
     assert(memcmp(y, rsgy, sizeof y) == 0);
 }
@@ -518,11 +518,11 @@ static void assert_sbytes(void)
     assert(scalar_from_bytes(z, p) == 0);
     assert(memcmp(z, one, sizeof z) == 0);
 
-    uN_cmov(z, p256_n.m, 1);
+    uN_cmov(z, p384_n.m, 1);
     uN_to_bytes(p, z);
     assert(scalar_from_bytes(z, p) == -1);
 
-    uN_sub(z, p256_n.m, one);
+    uN_sub(z, p384_n.m, one);
     uN_to_bytes(p, z);
     assert(scalar_from_bytes(z, p) == 0);
 
@@ -557,7 +557,7 @@ static void unfix_rng(void)
     fixed_ret = 0;
 }
 
-int p256_generate_random(uint8_t *output, unsigned output_size)
+int p384_generate_random(uint8_t *output, unsigned output_size)
 {
     unsigned output_offset = 0;
 
@@ -590,30 +590,30 @@ static void assert_rng_for_tests(void)
     for (uint8_t i = 0; i < 64; i++)
         fix[i] = i;
 
-    ret = p256_generate_random(out, 80);
+    ret = p384_generate_random(out, 80);
     printout("rnd", out, 32, nb_drawn, ret);
     assert(ret == 0);
 
     fix_rng(fix, 32, -1);
-    ret = p256_generate_random(out, 80);
+    ret = p384_generate_random(out, 80);
     //printout("f32", out, 80, nb_drawn, ret);
     assert(memcmp(fix, out, 32) == 0);
     assert(ret == -1);
 
     unfix_rng();
-    ret = p256_generate_random(out, 80);
+    ret = p384_generate_random(out, 80);
     //printout("rnd", out, 80, nb_drawn, ret);
     assert(ret == 0);
 
     fix_rng(fix, 64, 0);
-    ret = p256_generate_random(out, 32);
-    ret = p256_generate_random(out + 32, 32);
-    ret = p256_generate_random(out + 64, 16);
+    ret = p384_generate_random(out, 32);
+    ret = p384_generate_random(out + 32, 32);
+    ret = p384_generate_random(out + 64, 16);
     //printout("f64", out, 80, nb_drawn, ret);
     assert(memcmp(fix, out, 32) == 0);
 
     unfix_rng();
-    ret = p256_generate_random(out, 80);
+    ret = p384_generate_random(out, 80);
     //printout("rnd", out, 80, nb_drawn, ret);
     assert(ret == 0);
 }
@@ -629,14 +629,14 @@ static void assert_gen_keypair(void)
 
     /* non-random RNG - always zero */
     fix_rng(NULL, sizeof fixed, 0);
-    ret = p256_gen_keypair(priv, pub);
+    ret = p384_gen_keypair(priv, pub);
     assert(ret == -1);
 
     /* unlucky RNG, need to retry */
     memset(pub, 0, BYTES);
-    uN_to_bytes(pub + BYTES, p256_n.m);
+    uN_to_bytes(pub + BYTES, p384_n.m);
     fix_rng(pub, 2 * BYTES, 0);
-    ret = p256_gen_keypair(priv, pub);
+    ret = p384_gen_keypair(priv, pub);
     assert(ret == 0);
     assert(nb_drawn == 3 * BYTES);
 }
@@ -660,12 +660,12 @@ static void assert_ecdsa_mod_n(void)
     assert(memcmp(z, nm1, sizeof z) == 0);
 
     /* equal to n */
-    uN_cmov(z, p256_n.m, 1);
+    uN_cmov(z, p384_n.m, 1);
     ecdsa_mN_mod_n(z);
     assert(memcmp(z, zero, sizeof z) == 0);
 
     /* larger than n */
-    uN_cmov(z, p256_p.m, 1);
+    uN_cmov(z, p384_p.m, 1);
     ecdsa_mN_mod_n(z);
     assert(memcmp(z, pmn, sizeof z) == 0);
 }
@@ -712,7 +712,7 @@ static void assert_ecdsa_sign_one(const uint8_t k[BYTES], const uint8_t sigref[2
     uint8_t sig[2 * BYTES];
 
     fix_rng(k, BYTES, 0);
-    ret = p256_ecdsa_sign(sig, ecdsa_priv, hash, hlen);
+    ret = p384_ecdsa_sign(sig, ecdsa_priv, hash, hlen);
     assert(ret == 0);
     assert(memcmp(sig, sigref, sizeof sig) == 0);
 }
@@ -736,22 +736,22 @@ static void assert_ecdsa_sign(void)
 
     /* non-random RNG */
     fix_rng(NULL, sizeof fixed, 0);
-    ret = p256_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a);
+    ret = p384_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a);
     assert(ret == -1);
 
     /* unlucky RNG, need to retry */
     memset(sig, 0, BYTES);
-    uN_to_bytes(sig + BYTES, p256_n.m);
+    uN_to_bytes(sig + BYTES, p384_n.m);
     fix_rng(sig, 2 * BYTES, 0);
-    ret = p256_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a);
+    ret = p384_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a);
     assert(ret == 0);
     assert(nb_drawn == 3 * BYTES);
 
     /* crafted hash value to reach s == 0 */
     memset(sig, 42, sizeof sig);
     fix_rng(k256a, BYTES, 0);
-    ret = p256_ecdsa_sign(sig, ecdsa_priv, h256a_s0, sizeof h256a_s0);
-    assert(ret == P256_RANDOM_FAILED);
+    ret = p384_ecdsa_sign(sig, ecdsa_priv, h256a_s0, sizeof h256a_s0);
+    assert(ret == P384_RANDOM_FAILED);
     for (unsigned i = 0; i < BYTES; i++) {
         assert(sig[i] == 0 && sig[i + BYTES] == 42);
     }
@@ -759,7 +759,7 @@ static void assert_ecdsa_sign(void)
 
 int main(void)
 {
-    PUTS("\np256-m open-box test suite");
+    PUTS("\np384-m open-box test suite");
 
     /* testing the test RNG */
     RUN(assert_rng_for_tests());

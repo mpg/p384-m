@@ -1,5 +1,5 @@
 /*
- * Closed-box testing of curve P-256 (ECDH and ECDSA)
+ * Closed-box testing of curve P-384 (ECDH and ECDSA)
  *
  * - validate determinstic public functions against standard test vectors
  * - validate non-deterministic public functions against other functions
@@ -9,7 +9,7 @@
  * SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
  */
 
-#include "p256-m.h"
+#include "p384-m.h"
 #include "test-data.h"
 #include "test-common.h"
 
@@ -21,7 +21,7 @@
 static int rng_ret = 0;
 
 /* test version based on stdlib - never do this in production! */
-int p256_generate_random(uint8_t *output, unsigned output_size)
+int p384_generate_random(uint8_t *output, unsigned output_size)
 {
     for (unsigned i = 0; i < output_size; i++) {
         output[i] = (uint8_t) rand();
@@ -39,39 +39,39 @@ static void assert_ecdsa_verify_one(const uint8_t sig[2 * CURVE_BYTES],
     int ret;
 
     /* valid */
-    ret = p256_ecdsa_verify(sig, ecdsa_pub, hash, hlen);
-    assert(ret == P256_SUCCESS);
+    ret = p384_ecdsa_verify(sig, ecdsa_pub, hash, hlen);
+    assert(ret == P384_SUCCESS);
 
     /* corrupt the first or last bit of r or s */
     uint8_t bad_sig[2 * CURVE_BYTES];
 
     memcpy(bad_sig, sig, sizeof bad_sig);
     bad_sig[0] ^= 0x80;
-    ret = p256_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
-    assert(ret == P256_INVALID_SIGNATURE);
+    ret = p384_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
+    assert(ret == P384_INVALID_SIGNATURE);
 
     memcpy(bad_sig, sig, sizeof bad_sig);
     bad_sig[CURVE_BYTES - 1] ^= 0x01;
-    ret = p256_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
-    assert(ret == P256_INVALID_SIGNATURE);
+    ret = p384_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
+    assert(ret == P384_INVALID_SIGNATURE);
 
     memcpy(bad_sig, sig, sizeof bad_sig);
     bad_sig[CURVE_BYTES] ^= 0x80;
-    ret = p256_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
-    assert(ret == P256_INVALID_SIGNATURE);
+    ret = p384_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
+    assert(ret == P384_INVALID_SIGNATURE);
 
     memcpy(bad_sig, sig, sizeof bad_sig);
     bad_sig[2 * CURVE_BYTES - 1] ^= 0x01;
-    ret = p256_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
-    assert(ret == P256_INVALID_SIGNATURE);
+    ret = p384_ecdsa_verify(bad_sig, ecdsa_pub, hash, hlen);
+    assert(ret == P384_INVALID_SIGNATURE);
 
     /* corrupt the first bit of hash (the last one may be truncated away) */
     uint8_t bad_hash[64];
 
     memcpy(bad_hash, hash, hlen);
     bad_hash[0] ^= 0x80;
-    ret = p256_ecdsa_verify(sig, ecdsa_pub, bad_hash, hlen);
-    assert(ret == P256_INVALID_SIGNATURE);
+    ret = p384_ecdsa_verify(sig, ecdsa_pub, bad_hash, hlen);
+    assert(ret == P384_INVALID_SIGNATURE);
 }
 
 static void assert_ecdsa_verify(void)
@@ -91,24 +91,24 @@ static void assert_ecdsa_verify(void)
 
     /* r, s out of range */
     const size_t hlen = sizeof h256a;
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig_bad_r0, ecdsa_pub, h256a, hlen));
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig_bad_rn, ecdsa_pub, h256a, hlen));
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig_bad_rm, ecdsa_pub, h256a, hlen));
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig_bad_s0, ecdsa_pub, h256a, hlen));
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig_bad_sn, ecdsa_pub, h256a, hlen));
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig_bad_sm, ecdsa_pub, h256a, hlen));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig_bad_r0, ecdsa_pub, h256a, hlen));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig_bad_rn, ecdsa_pub, h256a, hlen));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig_bad_rm, ecdsa_pub, h256a, hlen));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig_bad_s0, ecdsa_pub, h256a, hlen));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig_bad_sn, ecdsa_pub, h256a, hlen));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig_bad_sm, ecdsa_pub, h256a, hlen));
 
     /* pub invalid (coordinates out of range) */
-    assert(P256_INVALID_PUBKEY == p256_ecdsa_verify(sig256a, pub_bad_xp, h256a, hlen));
-    assert(P256_INVALID_PUBKEY == p256_ecdsa_verify(sig256a, pub_bad_xm, h256a, hlen));
-    assert(P256_INVALID_PUBKEY == p256_ecdsa_verify(sig256a, pub_bad_yp, h256a, hlen));
-    assert(P256_INVALID_PUBKEY == p256_ecdsa_verify(sig256a, pub_bad_ym, h256a, hlen));
+    assert(P384_INVALID_PUBKEY == p384_ecdsa_verify(sig256a, pub_bad_xp, h256a, hlen));
+    assert(P384_INVALID_PUBKEY == p384_ecdsa_verify(sig256a, pub_bad_xm, h256a, hlen));
+    assert(P384_INVALID_PUBKEY == p384_ecdsa_verify(sig256a, pub_bad_yp, h256a, hlen));
+    assert(P384_INVALID_PUBKEY == p384_ecdsa_verify(sig256a, pub_bad_ym, h256a, hlen));
 
     /* invalid signature for crafted hash that gives u1 G + u2 Q == 0 */
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig256a, ecdsa_pub, h256a_s0, sizeof h256a_s0));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig256a, ecdsa_pub, h256a_s0, sizeof h256a_s0));
 
     /* invalid signature for crafted hash that gives u1 G == u2 Q */
-    assert(P256_INVALID_SIGNATURE == p256_ecdsa_verify(sig256a, ecdsa_pub, h256a_double, sizeof h256a_double));
+    assert(P384_INVALID_SIGNATURE == p384_ecdsa_verify(sig256a, ecdsa_pub, h256a_double, sizeof h256a_double));
 }
 
 /* validate sign against verify */
@@ -117,9 +117,9 @@ static void assert_ecdsa_sign_one(const uint8_t *hash, size_t hlen)
     int ret;
     uint8_t sig[2 * CURVE_BYTES];
 
-    ret = p256_ecdsa_sign(sig, ecdsa_priv, hash, hlen);
-    assert(ret == P256_SUCCESS);
-    assert(p256_ecdsa_verify(sig, ecdsa_pub, hash, hlen) == P256_SUCCESS);
+    ret = p384_ecdsa_sign(sig, ecdsa_priv, hash, hlen);
+    assert(ret == P384_SUCCESS);
+    assert(p384_ecdsa_verify(sig, ecdsa_pub, hash, hlen) == P384_SUCCESS);
 }
 
 static void assert_ecdsa_sign(void)
@@ -138,13 +138,13 @@ static void assert_ecdsa_sign(void)
 
     /* bad priv (out-of-range) */
     uint8_t sig[2 * CURVE_BYTES];
-    assert(P256_INVALID_PRIVKEY == p256_ecdsa_sign(sig, priv_bad_0, h256a, sizeof h256a));
-    assert(P256_INVALID_PRIVKEY == p256_ecdsa_sign(sig, priv_bad_n, h256a, sizeof h256a));
-    assert(P256_INVALID_PRIVKEY == p256_ecdsa_sign(sig, priv_bad_m, h256a, sizeof h256a));
+    assert(P384_INVALID_PRIVKEY == p384_ecdsa_sign(sig, priv_bad_0, h256a, sizeof h256a));
+    assert(P384_INVALID_PRIVKEY == p384_ecdsa_sign(sig, priv_bad_n, h256a, sizeof h256a));
+    assert(P384_INVALID_PRIVKEY == p384_ecdsa_sign(sig, priv_bad_m, h256a, sizeof h256a));
 
     /* failing RNG */
     rng_ret = 42;
-    assert(P256_RANDOM_FAILED == p256_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a));
+    assert(P384_RANDOM_FAILED == p384_ecdsa_sign(sig, ecdsa_priv, h256a, sizeof h256a));
 }
 
 /* validate ecdh_shared_secret() against one test vector */
@@ -153,9 +153,9 @@ static void assert_ecdh_shared_one(const uint8_t refsec[CURVE_BYTES],
                                    const uint8_t pub[2 * CURVE_BYTES])
 {
     uint8_t sec[CURVE_BYTES];
-    int ret = p256_ecdh_shared_secret(sec, priv, pub);
-    assert(ret == P256_SUCCESS);
-    assert(memcmp(sec, refsec, sizeof sec) == P256_SUCCESS);
+    int ret = p384_ecdh_shared_secret(sec, priv, pub);
+    assert(ret == P384_SUCCESS);
+    assert(memcmp(sec, refsec, sizeof sec) == P384_SUCCESS);
 }
 
 static void assert_ecdh_shared(void)
@@ -173,15 +173,15 @@ static void assert_ecdh_shared(void)
 
     /* bad priv (out-of-range) */
     uint8_t sec[CURVE_BYTES];
-    assert(P256_INVALID_PRIVKEY == p256_ecdh_shared_secret(sec, priv_bad_0, ecdh0_o));
-    assert(P256_INVALID_PRIVKEY == p256_ecdh_shared_secret(sec, priv_bad_n, ecdh0_o));
-    assert(P256_INVALID_PRIVKEY == p256_ecdh_shared_secret(sec, priv_bad_m, ecdh0_o));
+    assert(P384_INVALID_PRIVKEY == p384_ecdh_shared_secret(sec, priv_bad_0, ecdh0_o));
+    assert(P384_INVALID_PRIVKEY == p384_ecdh_shared_secret(sec, priv_bad_n, ecdh0_o));
+    assert(P384_INVALID_PRIVKEY == p384_ecdh_shared_secret(sec, priv_bad_m, ecdh0_o));
 
     /* bad peer (out-of-range coordinates) */
-    assert(P256_INVALID_PUBKEY == p256_ecdh_shared_secret(sec, ecdh0_d, pub_bad_xp));
-    assert(P256_INVALID_PUBKEY == p256_ecdh_shared_secret(sec, ecdh0_d, pub_bad_xm));
-    assert(P256_INVALID_PUBKEY == p256_ecdh_shared_secret(sec, ecdh0_d, pub_bad_yp));
-    assert(P256_INVALID_PUBKEY == p256_ecdh_shared_secret(sec, ecdh0_d, pub_bad_ym));
+    assert(P384_INVALID_PUBKEY == p384_ecdh_shared_secret(sec, ecdh0_d, pub_bad_xp));
+    assert(P384_INVALID_PUBKEY == p384_ecdh_shared_secret(sec, ecdh0_d, pub_bad_xm));
+    assert(P384_INVALID_PUBKEY == p384_ecdh_shared_secret(sec, ecdh0_d, pub_bad_yp));
+    assert(P384_INVALID_PUBKEY == p384_ecdh_shared_secret(sec, ecdh0_d, pub_bad_ym));
 }
 
 /* validate gen_keypair() against ecdh_shared_secret() */
@@ -191,19 +191,19 @@ static void assert_gen_keypair_one(void)
     uint8_t a_priv[CURVE_BYTES], a_pub[2 * CURVE_BYTES], a_sec[CURVE_BYTES];
     uint8_t b_priv[CURVE_BYTES], b_pub[2 * CURVE_BYTES], b_sec[CURVE_BYTES];
 
-    ret = p256_gen_keypair(a_priv, a_pub);
-    assert(ret == P256_SUCCESS);
+    ret = p384_gen_keypair(a_priv, a_pub);
+    assert(ret == P384_SUCCESS);
 
-    ret = p256_gen_keypair(b_priv, b_pub);
-    assert(ret == P256_SUCCESS);
+    ret = p384_gen_keypair(b_priv, b_pub);
+    assert(ret == P384_SUCCESS);
 
-    ret = p256_ecdh_shared_secret(a_sec, a_priv, b_pub);
-    assert(ret == P256_SUCCESS);
+    ret = p384_ecdh_shared_secret(a_sec, a_priv, b_pub);
+    assert(ret == P384_SUCCESS);
 
-    ret = p256_ecdh_shared_secret(b_sec, b_priv, a_pub);
-    assert(ret == P256_SUCCESS);
+    ret = p384_ecdh_shared_secret(b_sec, b_priv, a_pub);
+    assert(ret == P384_SUCCESS);
 
-    assert(memcmp(a_sec, b_sec, sizeof a_sec) == P256_SUCCESS);
+    assert(memcmp(a_sec, b_sec, sizeof a_sec) == P384_SUCCESS);
 }
 
 static void assert_gen_keypair(void)
@@ -214,12 +214,12 @@ static void assert_gen_keypair(void)
     /* failing RNG */
     uint8_t priv[CURVE_BYTES], pub[2 * CURVE_BYTES];
     rng_ret = 42;
-    assert(P256_RANDOM_FAILED == p256_gen_keypair(priv, pub));
+    assert(P384_RANDOM_FAILED == p384_gen_keypair(priv, pub));
 }
 
 int main(void)
 {
-    PUTS("\np256-m closed-box test suite");
+    PUTS("\np384-m closed-box test suite");
 
     RUN(assert_ecdsa_verify());
     RUN(assert_ecdsa_sign());

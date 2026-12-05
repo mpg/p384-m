@@ -8,7 +8,7 @@
 
 set -eu
 
-P256_SYM_RE='(uN|uNx|mN|point|scalar|ecdsa|p256)_'
+P384_SYM_RE='(uN|uNx|mN|point|scalar|ecdsa|p384)_'
 
 FOUND=0
 for CPU in m0 m4 a7; do
@@ -16,10 +16,10 @@ for CPU in m0 m4 a7; do
     # Prevent GCC from turning loops into calls to memset() and friends,
     # see "Code size" in README.md
     arm-none-eabi-gcc -Os -fno-tree-loop-distribute-patterns \
-        -mthumb -mcpu=cortex-$CPU p256-m.c entry.c \
-        --entry=p256_entry -nostartfiles -o linked.elf
+        -mthumb -mcpu=cortex-$CPU p384-m.c entry.c \
+        --entry=p384_entry -nostartfiles -o linked.elf
     arm-none-eabi-nm --print-size --radix=d linked.elf |
-        awk "/^[0-9]{8} [0-9]{8} . / && !/ . $P256_SYM_RE/ \
+        awk "/^[0-9]{8} [0-9]{8} . / && !/ . $P384_SYM_RE/ \
             "'{print $2, $4; tot += $2} END {print "total: " tot + 0}' |
         tee deps.out
     if [ "$(tail -n1 deps.out)" != "total: 0" ]; then

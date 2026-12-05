@@ -1,14 +1,14 @@
 /*
- * On-target benchmark program for p256-m using Mbed OS.
+ * On-target benchmark program for p384-m using Mbed OS.
  */
 #include "mbed.h"
 
 extern "C" {
-#include "p256-m.h"
+#include "p384-m.h"
 }
 
 /* test version based on stdlib - never do this in production! */
-int p256_generate_random(uint8_t *output, unsigned output_size)
+int p384_generate_random(uint8_t *output, unsigned output_size)
 {
     for (unsigned i = 0; i < output_size; i++) {
         output[i] = (uint8_t) rand();
@@ -34,11 +34,11 @@ int main()
 {
     uint8_t priv[32], pub[64], secret[32], sig[64], hash[32];
 
-    puts("\np256-m benchmark");
-    TIMEIT("Keygen", p256_gen_keypair(priv, pub));
-    TIMEIT("ECDH", p256_ecdh_shared_secret(secret, priv, pub));
-    TIMEIT("Sign", p256_ecdsa_sign(sig, priv, hash, sizeof hash));
-    TIMEIT("Verify", p256_ecdsa_verify(sig, pub, hash, sizeof hash));
+    puts("\np384-m benchmark");
+    TIMEIT("Keygen", p384_gen_keypair(priv, pub));
+    TIMEIT("ECDH", p384_ecdh_shared_secret(secret, priv, pub));
+    TIMEIT("Sign", p384_ecdsa_sign(sig, priv, hash, sizeof hash));
+    TIMEIT("Verify", p384_ecdsa_verify(sig, pub, hash, sizeof hash));
 
     /* The total is useful for quick comparisons.
      *
