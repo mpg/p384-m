@@ -62,6 +62,9 @@ int main(void)
     uint64_t results[4][RUNS], total = 0;
     const char * names[4] = {"Keygen", "ECDH", "Sign", "Verify"};
 
+    /* any fixed value; an all-zero hash would skip half of verify */
+    memset(hash, 0xa5, sizeof hash);
+
     for (unsigned i = 0; i < RUNS; i++) {
         TIMEIT(0, p256_gen_keypair(priv, pub));
         TIMEIT(1, p256_ecdh_shared_secret(secret, priv, pub));
