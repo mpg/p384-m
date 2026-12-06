@@ -183,24 +183,24 @@ static uint32_t uN_add(uint32_t z[LIMBS],
 }
 
 /*
- * 32-bit subtraction with carry
+ * 32-bit subtraction with borrow
  *
  * in: x, y in [0, 2^32)
- *     carry in [0, 1]
- * out: z = (x - y - carry) mod 2^32
- * ret: c = 0 if x >= y + carry, 1 otherwise
- * That is, z = c * 2^32 + x - y - carry
+ *     borrow in [0, 1]
+ * out: z = (x - y - borrow) mod 2^32
+ * ret: c = 0 if x >= y + borrow, 1 otherwise
+ * That is, z = c * 2^32 + x - y - borrow
  */
-static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
+static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t borrow)
 {
 #if defined(P384M_USE_UINT64_ADDSUB)
-    uint64_t diff = (uint64_t) x - y - carry;
+    uint64_t diff = (uint64_t) x - y - borrow;
     *z = (uint32_t) diff;
     return -(uint32_t) (diff >> 32);
 #else
     /* 32-bit platform where the compiler is unlikely to generate constant-time
      * code for 64-bit subtraction: use 16-bit operations instead. */
-    uint32_t lo = (x & 0xffff) - (y & 0xffff) - carry;
+    uint32_t lo = (x & 0xffff) - (y & 0xffff) - borrow;
     uint32_t hi = (x >> 16) - (y >> 16) - (lo >> 31);
     *z = (lo & 0xffff) | ((hi & 0xffff) << 16);
     return hi >> 31;
@@ -220,13 +220,13 @@ static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
 static uint32_t uN_sub(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    uint32_t carry = 0;
+    uint32_t borrow = 0;
 
     for (unsigned i = 0; i < LIMBS; i++) {
-        carry = u32_subc(x[i], y[i], &z[i], carry);
+        borrow = u32_subc(x[i], y[i], &z[i], borrow);
     }
 
-    return carry;
+    return borrow;
 }
 
 /*
@@ -671,11 +671,11 @@ static void mN_add(uint32_t z[LIMBS],
 {
     uint32_t r[LIMBS];
     uint32_t carry_add = uN_add(z, x, y);
-    uint32_t carry_sub = uN_sub(r, z, mod->m);
-    /* Need to subract m if:
+    uint32_t borrow = uN_sub(r, z, mod->m);
+    /* Need to subtract m if:
      *      x+y >= 2^BITS > m (that is, carry_add == 1)
-     *   OR z >= m (that is, carry_sub == 0) */
-    uint32_t use_sub = carry_add | (1 - carry_sub);
+     *   OR z >= m (that is, borrow == 0) */
+    uint32_t use_sub = carry_add | (1 - borrow);
     uN_cmov(z, r, use_sub);
 }
 
@@ -707,12 +707,12 @@ static void mN_sub(uint32_t z[LIMBS],
                    const mN_mod *mod)
 {
     uint32_t r[LIMBS];
-    uint32_t carry = uN_sub(z, x, y);
+    uint32_t borrow = uN_sub(z, x, y);
     (void) uN_add(r, z, mod->m);
-    /* Need to add m if and only if x < y, that is carry == 1.
+    /* Need to add m if and only if x < y, that is borrow == 1.
      * In that case z is in [2^BITS - m + 1, 2^BITS - 1], so the
      * addition will have a carry as well, which cancels out. */
-    uN_cmov(z, r, carry);
+    uN_cmov(z, r, borrow);
 }
 
 /*
@@ -765,8 +765,8 @@ static void mN_mul(uint32_t z[LIMBS],
 
     /* a = a > m ? a - m : a */
     uint32_t carry_add = a[LIMBS];  // 0 or 1 since a < 2m, see HAC Note 14.37
-    uint32_t carry_sub = uN_sub(z, a, mod->m);
-    uint32_t use_sub = carry_add | (1 - carry_sub);     // see mN_add()
+    uint32_t borrow = uN_sub(z, a, mod->m);
+    uint32_t use_sub = carry_add | (1 - borrow);        // see mN_add()
     uN_cmov(z, a, 1 - use_sub);
 }
 
@@ -845,7 +845,7 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
      * Use Fermat's little theorem to compute x^-1 as x^(m-2).
      *
      * Take advantage of the fact that both p's and n's least significant limb
-     * is at least 2 to perform the subtraction on the flight (no carry).
+     * is at least 2 to perform the subtraction on the fly (no borrow).
      *
      * Use plain right-to-left binary exponentiation;
      * branches are OK as the exponent is not a secret.
@@ -1240,7 +1240,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      *
      * Either way, we can compute s * P as s_odd * P'.
      */
-    uN_sub(s_odd, p384_n.m, s); /* no carry, result still in [1, n-1] */
+    uN_sub(s_odd, p384_n.m, s); /* no borrow, result still in [1, n-1] */
     uint32_t negate = ~s[0] & 1;
     uN_cmov(s_odd, s, 1 - negate);
 
@@ -1304,7 +1304,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * once we know whether s_odd == n-2, and use it instead of R then.
      */
     uN_set32(py_use, 2);
-    uN_sub(py_use, p384_n.m, py_use);   /* n - 2, no carry */
+    uN_sub(py_use, p384_n.m, py_use);   /* n - 2, no borrow */
     uint32_t diff = uN_diff(s_odd, py_use);
     uint32_t is_nm2 = 1 - ((diff | -diff) >> 31);
 
