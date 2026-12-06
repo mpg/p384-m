@@ -42,12 +42,13 @@ _Contents of this Readme:_
 **Testing:**
 
 - p384-m is validated against multiple test vectors from various RFCs and
-  NIST.
+  NIST, and against Project Wycheproof's ECDSA and ECDH vectors for P-384.
 - In addition, crafted inputs are used for negative testing and to reach
   corner cases.
-- Two test suites are provided: one for closed-box testing (using only the
-  public API), one for open-box testing (for unit-testing internal functions,
-and reaching more error cases by exploiting knowledge of how the RNG is used).
+- Three test suites are provided: two for closed-box testing (using only the
+  public API; one of them runs the Wycheproof vectors), one for open-box
+testing (for unit-testing internal functions, and reaching more error cases by
+exploiting knowledge of how the RNG is used).
 - The resulting branch coverage is maximal: closed-box testing reaches all
   branches except four; three of them are reached by open-box testing using a
 rigged RNG; the last branch could only be reached by computing a discrete log
@@ -326,6 +327,14 @@ is then used by the closed-box and open-box test programs. It also checks that
 the curve satisfies the assumptions listed in `p384-m.c`, and generates the
 curve's constants in `p384-m.c` (`make` checks that they're up to date).
 
+A third one, `gen-wycheproof.py`, converts the
+[Wycheproof](https://github.com/C2SP/wycheproof) test vectors for P-384 in
+`wycheproof/` (ECDSA with various hashes, ECDH) into a C header for
+`test-wycheproof.c`. It hashes the messages, decodes DER signatures and skips
+what the API can't express (such as non-DER encodings and compressed points).
+`gen-wycheproof.py --check` checks every vector it keeps against `ecc.py`; it
+takes a few minutes, so `make` doesn't run it.
+
 p384-m can be compiled with extra instrumentation to mark secret data and
 allow either valgrind or MemSan to check that no branch or memory access
 depends on it (even indirectly). Macros are defined for this purpose near the
@@ -341,11 +350,15 @@ Tests are run on the following platforms:
 
 - `make` on x64 tests the pure-C version with `MUL64_IS_CONSTANT_TIME`, the
   default there (with Clang).
-- `./consttime.sh` on x64 tests both pure-C versions (with Clang).
+- `./consttime.sh` on x64 tests both pure-C versions (with Clang), and
+  `make fallbacks` runs the Wycheproof suite with the version without
+`MUL64_IS_CONSTANT_TIME` and with the 16-bit fallback for additions and
+subtractions.
 - `./qemu-tests.sh` tests both assembly versions on emulated cores (with GCC
   and Clang): the version without DSP on Cortex-M0 and M3, and the version
 with DSP on Cortex-M4 (bare-metal, with QEMU's semihosting) and Cortex-A7 (in
-Arm and Thumb state, in Linux user mode).
+Arm and Thumb state, in Linux user mode). As the Wycheproof suite is slow
+under emulation, it only runs on Cortex-M3 (with GCC) and M4 (with Clang).
 
 p256-m also ran its tests on real hardware: with `make` on Arm v7-A (Raspberry
 Pi 2), and with `on-target-*box` on boards based on Cortex-M0 and M4 cores.
