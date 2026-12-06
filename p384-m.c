@@ -168,7 +168,7 @@ static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  * ret: c = (x + y) div 2^BITS
  * That is, z + c * 2^BITS = x + y (and c is either 0 or 1)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static uint32_t uN_add(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -183,24 +183,24 @@ static uint32_t uN_add(uint32_t z[LIMBS],
 }
 
 /*
- * 32-bit subtraction with carry
+ * 32-bit subtraction with borrow
  *
  * in: x, y in [0, 2^32)
- *     carry in [0, 1]
- * out: z = (x - y - carry) mod 2^32
- * ret: c = 0 if x >= y + carry, 1 otherwise
- * That is, z = c * 2^32 + x - y - carry
+ *     borrow in [0, 1]
+ * out: z = (x - y - borrow) mod 2^32
+ * ret: c = 0 if x >= y + borrow, 1 otherwise
+ * That is, z = c * 2^32 + x - y - borrow
  */
-static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
+static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t borrow)
 {
 #if defined(P384M_USE_UINT64_ADDSUB)
-    uint64_t diff = (uint64_t) x - y - carry;
+    uint64_t diff = (uint64_t) x - y - borrow;
     *z = (uint32_t) diff;
     return -(uint32_t) (diff >> 32);
 #else
     /* 32-bit platform where the compiler is unlikely to generate constant-time
      * code for 64-bit subtraction: use 16-bit operations instead. */
-    uint32_t lo = (x & 0xffff) - (y & 0xffff) - carry;
+    uint32_t lo = (x & 0xffff) - (y & 0xffff) - borrow;
     uint32_t hi = (x >> 16) - (y >> 16) - (lo >> 31);
     *z = (lo & 0xffff) | ((hi & 0xffff) << 16);
     return hi >> 31;
@@ -215,18 +215,18 @@ static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  * ret: c = 0 if x >= y, 1 otherwise
  * That is, z = c * 2^BITS + x - y
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static uint32_t uN_sub(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 {
-    uint32_t carry = 0;
+    uint32_t borrow = 0;
 
     for (unsigned i = 0; i < LIMBS; i++) {
-        carry = u32_subc(x[i], y[i], &z[i], carry);
+        borrow = u32_subc(x[i], y[i], &z[i], borrow);
     }
 
-    return carry;
+    return borrow;
 }
 
 /*
@@ -236,7 +236,7 @@ static uint32_t uN_sub(uint32_t z[LIMBS],
  *     c in [0, 1]
  * out: z = x if c == 1, z unchanged otherwise
  *
- * Note: as a memory area, z must be either equal to x, or not overlap.
+ * Note: as a memory area, z must either be equal to x, or not overlap.
  */
 static void uN_cmov(uint32_t z[LIMBS], const uint32_t x[LIMBS], uint32_t c)
 {
@@ -288,11 +288,11 @@ static uint32_t uN_diff0(const uint32_t x[LIMBS])
  * Note: this function has two pure-C implementations (depending on whether
  * MUL64_IS_CONSTANT_TIME), and possibly optimised asm implementations.
  * Start with the potential asm definitions, and use the C definition only if
- * we no have no asm for the current toolchain & CPU.
+ * we have no asm for the current toolchain & CPU.
  */
 static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t);
 
-/* This macro is used to mark whether an asm implentation is found */
+/* This macro is used to mark whether an asm implementation is found */
 #undef MULADD64_ASM
 /* This macro is used to mark whether the implementation has a small
  * code size (ie, it can be inlined even in an unrolled loop) */
@@ -464,7 +464,7 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
  * ret: c     = (z_in + x * y) div 2^(BITS+32)
  * That is, z_out + c * 2^(BITS+32) = z_in + x * y
  *
- * Note: as a memory area, z must be either equal to y, or not overlap.
+ * Note: as a memory area, z must either be equal to y, or not overlap.
  *
  * This is a helper for Montgomery multiplication.
  */
@@ -623,7 +623,8 @@ mN_mod;
  */
 
 /*
- * Data for Montgomery operations modulo the curve's p
+ * Data for Montgomery operations modulo the curve's p: the order of the field
+ * GF(p) over which the curve is defined
  */
 static const mN_mod p384_p = {
     {   /* the curve's p */
@@ -640,7 +641,8 @@ static const mN_mod p384_p = {
 };
 
 /*
- * Data for Montgomery operations modulo the curve's n
+ * Data for Montgomery operations modulo the curve's n: the order of the base
+ * point G, and of the curve itself (see the assumptions above)
  */
 static const mN_mod p384_n = {
     {   /* the curve's n */
@@ -663,7 +665,7 @@ static const mN_mod p384_n = {
  *     mod must point to a valid mN_mod structure
  * out: z = (x + y) mod m, in [0, m)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_add(uint32_t z[LIMBS],
                    const uint32_t x[LIMBS], const uint32_t y[LIMBS],
@@ -671,11 +673,11 @@ static void mN_add(uint32_t z[LIMBS],
 {
     uint32_t r[LIMBS];
     uint32_t carry_add = uN_add(z, x, y);
-    uint32_t carry_sub = uN_sub(r, z, mod->m);
-    /* Need to subract m if:
+    uint32_t borrow = uN_sub(r, z, mod->m);
+    /* Need to subtract m if:
      *      x+y >= 2^BITS > m (that is, carry_add == 1)
-     *   OR z >= m (that is, carry_sub == 0) */
-    uint32_t use_sub = carry_add | (1 - carry_sub);
+     *   OR z >= m (that is, borrow == 0) */
+    uint32_t use_sub = carry_add | (1 - borrow);
     uN_cmov(z, r, use_sub);
 }
 
@@ -685,7 +687,7 @@ static void mN_add(uint32_t z[LIMBS],
  * in: x, y in [0, p)
  * out: z = (x + y) mod p, in [0, p)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_add_p(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -700,28 +702,28 @@ static void mN_add_p(uint32_t z[LIMBS],
  *     mod must point to a valid mN_mod structure
  * out: z = (x - y) mod m, in [0, m)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_sub(uint32_t z[LIMBS],
                    const uint32_t x[LIMBS], const uint32_t y[LIMBS],
                    const mN_mod *mod)
 {
     uint32_t r[LIMBS];
-    uint32_t carry = uN_sub(z, x, y);
+    uint32_t borrow = uN_sub(z, x, y);
     (void) uN_add(r, z, mod->m);
-    /* Need to add m if and only if x < y, that is carry == 1.
+    /* Need to add m if and only if x < y, that is borrow == 1.
      * In that case z is in [2^BITS - m + 1, 2^BITS - 1], so the
      * addition will have a carry as well, which cancels out. */
-    uN_cmov(z, r, carry);
+    uN_cmov(z, r, borrow);
 }
 
 /*
  * Modular subtraction mod p
  *
  * in: x, y in [0, p)
- * out: z = (x + y) mod p, in [0, p)
+ * out: z = (x - y) mod p, in [0, p)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_sub_p(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -765,8 +767,8 @@ static void mN_mul(uint32_t z[LIMBS],
 
     /* a = a > m ? a - m : a */
     uint32_t carry_add = a[LIMBS];  // 0 or 1 since a < 2m, see HAC Note 14.37
-    uint32_t carry_sub = uN_sub(z, a, mod->m);
-    uint32_t use_sub = carry_add | (1 - carry_sub);     // see mN_add()
+    uint32_t borrow = uN_sub(z, a, mod->m);
+    uint32_t use_sub = carry_add | (1 - borrow);        // see mN_add()
     uN_cmov(z, a, 1 - use_sub);
 }
 
@@ -845,7 +847,7 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
      * Use Fermat's little theorem to compute x^-1 as x^(m-2).
      *
      * Take advantage of the fact that both p's and n's least significant limb
-     * is at least 2 to perform the subtraction on the flight (no carry).
+     * is at least 2 to perform the subtraction on the fly (no borrow).
      *
      * Use plain right-to-left binary exponentiation;
      * branches are OK as the exponent is not a secret.
@@ -855,9 +857,11 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
 
     mN_set32(z, 1, mod);
 
-    unsigned i = 0;
-    uint32_t limb = mod->m[i] - 2;
-    while (1) {
+    for (unsigned i = 0; i < LIMBS; i++) {
+        uint32_t limb = mod->m[i];
+        if (i == 0)
+            limb -= 2;
+
         for (unsigned j = 0; j < 32; j++) {
             if ((limb & 1) != 0) {
                 mN_mul(z, z, bitval, mod);
@@ -865,12 +869,6 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
             mN_mul(bitval, bitval, bitval, mod);
             limb >>= 1;
         }
-
-        if (i == LIMBS - 1)
-            break;
-
-        i++;
-        limb = mod->m[i];
     }
 }
 
@@ -934,6 +932,13 @@ static void mN_to_bytes(uint8_t p[BYTES],
  * Normally 0 (the point at infinity) can't be represented in affine
  * coordinates. However we extend affine coordinates with the convention that
  * (0, 0) (which is normally not a point on the curve) is interpreted as 0.
+ *
+ * In the comments of the functions that compute coordinates, names such as
+ * x or x1 refer to values: the coordinates of the input point, as they were
+ * on entry, or intermediate values from the formulas, as they define them.
+ * A comment "v := expr" next to an operation says that after it, the variable
+ * v holds the value expr. Variables are reused to save memory, so the
+ * variable x may hold something other than the value x.
  *
  * References:
  * - [GECC]: Guide to Elliptic Curve Cryptography; Hankerson, Menezes,
@@ -1012,13 +1017,13 @@ static void point_to_affine(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     uint32_t t[LIMBS];
 
-    mN_inv(z, z, &p384_p);    /* z = z^-1 */
+    mN_inv(z, z, &p384_p);    /* z := z^-1 */
 
-    mN_mul_p(t, z, z);        /* t = z^-2 */
-    mN_mul_p(x, x, t);        /* x = x * z^-2 */
+    mN_mul_p(t, z, z);        /* t := z^-2 */
+    mN_mul_p(x, x, t);        /* x := x * z^-2 */
 
-    mN_mul_p(t, t, z);        /* t = z^-3 */
-    mN_mul_p(y, y, t);        /* y = y * z^-3 */
+    mN_mul_p(t, t, z);        /* t := z^-3 */
+    mN_mul_p(y, y, t);        /* y := y * z^-3 */
 }
 
 /*
@@ -1032,41 +1037,40 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     /*
      * This is formula 6 from [CMO98], cited as complete in [RCB15] (table 1).
-     * Notations as in the paper, except u added and t ommited (it's x3).
+     * Notations as in the paper, except u added and t written x3 (they're
+     * equal).
      */
     uint32_t m[LIMBS], s[LIMBS], u[LIMBS];
 
     /* m = 3 * x^2 + a * z^4 = 3 * (x + z^2) * (x - z^2) */
-    mN_mul_p(s, z, z);
-    mN_add_p(m, x, s);
-    mN_sub_p(u, x, s);
-    mN_mul_p(s, m, u);
-    mN_add_p(m, s, s);
-    mN_add_p(m, m, s);
+    mN_mul_p(s, z, z);          /* s := z^2 */
+    mN_add_p(m, x, s);          /* m := x + z^2 */
+    mN_sub_p(u, x, s);          /* u := x - z^2 */
+    mN_mul_p(s, m, u);          /* s := (x + z^2) * (x - z^2) */
+    mN_add_p(m, s, s);          /* m := 2 * (x + z^2) * (x - z^2) */
+    mN_add_p(m, m, s);          /* m := 3 * (x + z^2) * (x - z^2) */
 
     /* s = 4 * x * y^2 */
-    mN_mul_p(u, y, y);
-    mN_add_p(u, u, u); /* u = 2 * y^2 (used below) */
-    mN_mul_p(s, x, u);
-    mN_add_p(s, s, s);
+    mN_mul_p(u, y, y);          /* u := y^2 */
+    mN_add_p(u, u, u);          /* u := 2 * y^2, shared by s and u */
+    mN_mul_p(s, x, u);          /* s := 2 * x * y^2 */
+    mN_add_p(s, s, s);          /* s := 4 * x * y^2 */
 
-    /* u = 8 * y^4 (not named in the paper, first term of y3) */
-    mN_mul_p(u, u, u);
-    mN_add_p(u, u, u);
-
-    /* x3 = t = m^2 - 2 * s */
-    mN_mul_p(x, m, m);
-    mN_sub_p(x, x, s);
-    mN_sub_p(x, x, s);
+    /* x3 = m^2 - 2 * s */
+    mN_mul_p(x, m, m);          /* x := m^2 */
+    mN_sub_p(x, x, s);          /* x := m^2 - s */
+    mN_sub_p(x, x, s);          /* x := x3 */
 
     /* z3 = 2 * y * z */
-    mN_mul_p(z, y, z);
-    mN_add_p(z, z, z);
+    mN_mul_p(z, y, z);          /* z := y * z */
+    mN_add_p(z, z, z);          /* z := z3 */
 
-    /* y3 = -u + m * (s - t) */
-    mN_sub_p(y, s, x);
-    mN_mul_p(y, y, m);
-    mN_sub_p(y, y, u);
+    /* y3 = m * (s - x3) - u, with u = 8 * y^4 (not named in the paper) */
+    mN_sub_p(y, s, x);          /* y := s - x3 */
+    mN_mul_p(y, y, m);          /* y := m * (s - x3) */
+    mN_mul_p(u, u, u);          /* u := (2 * y^2)^2 */
+    mN_add_p(u, u, u);          /* u := 8 * y^4 */
+    mN_sub_p(y, y, u);          /* y := y3 */
 }
 
 /*
@@ -1088,41 +1092,38 @@ static void point_add(uint32_t x1[LIMBS], uint32_t y1[LIMBS],
 
     /* u1 = x1 and s1 = y1 (no computations) */
 
-    /* t1 = u2 = x2 z1^2 */
-    mN_mul_p(t1, z1, z1);
-    mN_mul_p(t2, t1, z1);
-    mN_mul_p(t1, t1, x2);
+    /* u2 = x2 z1^2 */
+    mN_mul_p(t1, z1, z1);       /* t1 := z1^2 */
+    mN_mul_p(t2, t1, z1);       /* t2 := z1^3 */
+    mN_mul_p(t1, t1, x2);       /* t1 := u2 */
 
-    /* t2 = s2 = y2 z1^3 */
-    mN_mul_p(t2, t2, y2);
+    /* s2 = y2 z1^3 */
+    mN_mul_p(t2, t2, y2);       /* t2 := s2 */
 
-    /* t1 = h = u2 - u1 */
-    mN_sub_p(t1, t1, x1); /* t1 = x2 * z1^2 - x1 */
+    /* h = u2 - u1 */
+    mN_sub_p(t1, t1, x1);       /* t1 := h */
 
-    /* t2 = r = s2 - s1 */
-    mN_sub_p(t2, t2, y1);
+    /* r = s2 - s1 */
+    mN_sub_p(t2, t2, y1);       /* t2 := r */
 
     /* z3 = z1 * h */
-    mN_mul_p(z1, z1, t1);
+    mN_mul_p(z1, z1, t1);       /* z1 := z3 */
 
-    /* t1 = h^3 */
-    mN_mul_p(t3, t1, t1);
-    mN_mul_p(t1, t3, t1);
-
-    /* t3 = x1 * h^2 */
-    mN_mul_p(t3, t3, x1);
+    mN_mul_p(t3, t1, t1);       /* t3 := h^2 */
+    mN_mul_p(t1, t3, t1);       /* t1 := h^3 */
+    mN_mul_p(t3, t3, x1);       /* t3 := x1 * h^2 */
 
     /* x3 = r^2 - 2 * x1 * h^2 - h^3 */
-    mN_mul_p(x1, t2, t2);
-    mN_sub_p(x1, x1, t3);
-    mN_sub_p(x1, x1, t3);
-    mN_sub_p(x1, x1, t1);
+    mN_mul_p(x1, t2, t2);       /* x1 := r^2 */
+    mN_sub_p(x1, x1, t3);       /* x1 := r^2 - x1 * h^2 */
+    mN_sub_p(x1, x1, t3);       /* x1 := r^2 - 2 * x1 * h^2 */
+    mN_sub_p(x1, x1, t1);       /* x1 := x3 */
 
     /* y3 = r * (x1 * h^2 - x3) - y1 h^3 */
-    mN_sub_p(t3, t3, x1);
-    mN_mul_p(t3, t3, t2);
-    mN_mul_p(t1, t1, y1);
-    mN_sub_p(y1, t3, t1);
+    mN_sub_p(t3, t3, x1);       /* t3 := x1 * h^2 - x3 */
+    mN_mul_p(t3, t3, t2);       /* t3 := r * (x1 * h^2 - x3) */
+    mN_mul_p(t1, t1, y1);       /* t1 := y1 h^3 */
+    mN_sub_p(y1, t3, t1);       /* y1 := y3 */
 }
 
 /*
@@ -1229,6 +1230,11 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * but with implicit recoding, and a different loop initialisation to
      * avoid feeding 0 to our addition formulas, as they don't support it,
      * plus a special case at the end for the same reason.
+     *
+     * R is computed in jacobian coordinates (rx:ry:rz), see the points
+     * section, and converted to affine coordinates at the end. In the
+     * comments, (x:y:z) is a point in jacobian coordinates, whatever
+     * expressions x, y and z are.
      */
     uint32_t s_odd[LIMBS], py_neg[LIMBS], py_use[LIMBS], rz[LIMBS];
 
@@ -1240,7 +1246,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      *
      * Either way, we can compute s * P as s_odd * P'.
      */
-    uN_sub(s_odd, p384_n.m, s); /* no carry, result still in [1, n-1] */
+    uN_sub(s_odd, p384_n.m, s); /* no borrow, result still in [1, n-1] */
     uint32_t negate = ~s[0] & 1;
     uN_cmov(s_odd, s, 1 - negate);
 
@@ -1248,7 +1254,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
     uN_set32(py_use, 0);
     mN_sub_p(py_neg, py_use, py);
 
-    /* Initialize R = P' = (x:(-1)^negate * y:1) */
+    /* Initialize R = P' = (px : (-1)^negate * py : 1) */
     uN_cmov(rx, px, 1);
     uN_cmov(ry, py, 1);
     mN_set32(rz, 1, &p384_p);
@@ -1258,7 +1264,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * Let k = BITS - 1. For any odd number s_odd = bk ... b1 1, we have
      *      s_odd = 2^k + 2^(k-1) sbit(bk) + ... + 2 sbit(b2) + sbit(b1)
      * writing
-     *      sbit(b) = 2 * b - 1 = b ? 1 : -1
+     *      sbit(b) = 2 * b - 1 = (b ? 1 : -1)
      *
      * Use that to compute s_odd * P' by repeating R = 2 * R +- P':
      *      s_odd * P' = 2 * ( ... (2 * P' + sbit(bk) P') ... ) + sbit(b1) P'
@@ -1304,11 +1310,11 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * once we know whether s_odd == n-2, and use it instead of R then.
      */
     uN_set32(py_use, 2);
-    uN_sub(py_use, p384_n.m, py_use);   /* n - 2, no carry */
+    uN_sub(py_use, p384_n.m, py_use);   /* n - 2, no borrow */
     uint32_t diff = uN_diff(s_odd, py_use);
     uint32_t is_nm2 = 1 - ((diff | -diff) >> 31);
 
-    /* (s_odd:py_use:py_neg) = -P' = (x:(-1)^(1-negate) * y:1) */
+    /* (s_odd:py_use:py_neg) = -P' = (px : (-1)^(1-negate) * py : 1) */
     uN_cmov(s_odd, px, 1);
     uN_cmov(py_use, py_neg, 1);
     uN_cmov(py_use, py, negate);
@@ -1466,13 +1472,14 @@ static void ecdsa_mN_mod_n(uint32_t x[LIMBS])
 /*
  * Import integer mod n (Montgomery domain) from hash
  *
- * in: h = h0, ..., h_hlen
+ * in: h = h0, ..., h(hlen-1)
  *     hlen the length of h in bytes
- * out: z = (h0 * 2^l-8 + ... + h_l) * 2^BITS mod n
+ * out: z = (h0 * 2^(8l-8) + ... + h(l-1)) * 2^BITS mod n
  *      with l = min(BYTES, hlen)
  *
- * Note: in [SEC1] this is step 5 of 4.1.3 (sign) or step 3 or 4.1.4 (verify),
- * with obvious simplications since n's bit-length is a multiple of 8.
+ * Note: in [SEC1] this is step 5 of 4.1.3 (sign) or step 3 of 4.1.4 (verify),
+ * followed in either case by a reduction modulo n, with obvious
+ * simplifications since n's bit-length is a multiple of 8.
  */
 static void ecdsa_mN_from_hash(uint32_t z[LIMBS],
                                const uint8_t *h, size_t hlen)
@@ -1517,10 +1524,12 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     uint32_t xr[LIMBS], k[LIMBS], t3[LIMBS], t4[LIMBS];
 
     /* 1. Set ephemeral keypair */
-    uint8_t *kb = (uint8_t *) t4;
-    /* kb will be erased by re-using t4 for dU - if we exit before that, we
-     * haven't read the private key yet so we kb isn't sensitive yet */
-    ret = scalar_gen_with_pub(kb, k, xr, t3);   /* xr = x_coord(k * G) */
+    /* scalar_gen_with_pub() also outputs k as bytes, which we don't use:
+     * write them to t4. They'll be erased by re-using t4 for dU - if we exit
+     * before that, we haven't read the private key yet so they aren't
+     * sensitive yet */
+    uint8_t *kb_unused = (uint8_t *) t4;
+    ret = scalar_gen_with_pub(kb_unused, k, xr, t3); /* xr = x_coord(k * G) */
     if (ret != 0)
         return P384_RANDOM_FAILED;
     mN_prep(k, &p384_n);
@@ -1579,7 +1588,7 @@ int p384_ecdsa_verify(const uint8_t sig[2 * BYTES],
                       const uint8_t *hash, size_t hlen)
 {
     /*
-     * Steps and notations from [SEC1] 4.1.3
+     * Steps and notations from [SEC1] 4.1.4
      *
      * Note: we're using public data only, so branches are OK
      */
@@ -1612,25 +1621,27 @@ int p384_ecdsa_verify(const uint8_t sig[2 * BYTES],
     mN_mul(u2, u2, s, &p384_n);    /* u2 = r * s^-1 mod n */
     mN_done(u2, &p384_n);          /* u2 out of Montgomery domain */
 
-    /* 5. Compute R (and re-use (u1, u2) to store its coordinates */
-    uint32_t px[LIMBS], py[LIMBS];
-    ret = point_from_bytes(px, py, pub);
+    /* 5. Compute R (and re-use (u1, u2) to store its coordinates) */
+    uint32_t qx[LIMBS], qy[LIMBS];
+    ret = point_from_bytes(qx, qy, pub);
     if (ret != 0)
         return P384_INVALID_PUBKEY;
 
-    scalar_mult(e, s, px, py, u2);      /* (e, s) = R2 = u2 * Qu */
+    /* e and s are no longer needed: re-use them to store R2 */
+    scalar_mult(e, s, qx, qy, u2);      /* (e, s) = R2 = u2 * Qu */
 
     if (uN_diff0(u1) == 0) {
         /* u1 out of range for scalar_mult() - just skip it */
         uN_cmov(u1, e, 1);
         /* we don't care about the y coordinate */
     } else {
-        scalar_mult(px, py, p384_gx, p384_gy, u1); /* (px, py) = R1 = u1 * G */
+        /* Qu is no longer needed: re-use (qx, qy) to store R1 */
+        scalar_mult(qx, qy, p384_gx, p384_gy, u1); /* (qx, qy) = R1 = u1 * G */
 
         /* (u1, u2) = R = R1 + R2 */
-        point_add_or_double_leaky(u1, u2, px, py, e, s);
+        point_add_or_double_leaky(u1, u2, qx, qy, e, s);
         /* No need to check if R == 0 here: if that's the case, it will be
-         * caught when comparating rx (which will be 0) to r (which isn't). */
+         * caught when comparing rx (which will be 0) to r (which isn't). */
     }
 
     /* 6. Convert xR to an integer */
