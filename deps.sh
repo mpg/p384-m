@@ -8,7 +8,7 @@
 
 set -eu
 
-P384_SYM_RE='(uN|uNx|mN|point|scalar|ecdsa|p384)_'
+P384_SYM_RE='((uN|uNx|mN|point|scalar|ecdsa|p384|u32)_|zeroize)'
 
 FOUND=0
 for CPU in m0 m4 a7; do
