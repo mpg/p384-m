@@ -18,6 +18,10 @@ CC=clang
 CFLAGS=--std=c99 -Werror -Weverything -Wno-declaration-after-statement -Wno-unsafe-buffer-usage -Os
 CFLAGS_SAN=-fsanitize=address -fsanitize=undefined
 
+# If a recipe fails, remove its target: otherwise a generator that fails
+# would leave a partial header, newer than its sources, that make would use.
+.DELETE_ON_ERROR:
+
 runtest: $(TESTCLOSED) $(TESTOPEN) $(TESTWP)
 	./$(TESTCLOSED)
 	./$(TESTOPEN)
