@@ -11,16 +11,21 @@ set -eu
 # (used on 32-bit platforms without add-with-carry, never by default here).
 for ADDSUB in '' '-DP384M_TEST_NO_UINT64_ADDSUB'; do
 
+# The host uses 64-bit multiplication by default. Along with the 16-bit
+# add/sub fallback, also check the 16x16-bit multiplications with MemSan
+# (but not valgrind, which is very slow with them).
+MUL16=''
+if [ -n "$ADDSUB" ]; then MUL16='-DP384M_TEST_NO_MUL64'; fi
+
 make clean
 
 # Since Clang 16, MemSan also reports passing poisoned values to functions,
 # which is not a problem for constant-time code: only check actual uses.
-make CFLAGS_SAN="-DCT_MEMSAN -fsanitize=memory -fno-sanitize-memory-param-retval -g3 -O2 $ADDSUB"
+make CFLAGS_SAN="-DCT_MEMSAN -fsanitize=memory -fno-sanitize-memory-param-retval -g3 -O2 $ADDSUB $MUL16"
 make clean
 
-# valgrind is slow, save some time by using the CPU's mul64
-# (this also ensures the trivial definition of u32_mul64 is tested as well)
-make CFLAGS_SAN="-D CT_VALGRIND -g3 -O2 -D MUL64_IS_CONSTANT_TIME $ADDSUB" test-closedbox test-openbox
+# valgrind is slow: only check the default 64-bit multiplication
+make CFLAGS_SAN="-D CT_VALGRIND -g3 -O2 $ADDSUB" test-closedbox test-openbox
 valgrind --track-origins=yes --error-exitcode=1 ./test-closedbox
 valgrind --track-origins=yes --error-exitcode=1 ./test-openbox
 make clean

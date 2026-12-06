@@ -90,17 +90,22 @@ In addition to avoiding branches and memory accesses depending on secret data,
 p384-m also avoids instructions (or library functions) whose execution time
 depends on the value of operands on cores of interest. Namely, it never uses
 integer division, and for multiplication by default it only uses 16x16->32 bit
-unsigned multiplication.
+unsigned multiplication, except where 32x32->64 bit multiplication is known to
+be constant-time: on x86-64 and aarch64 (64-bit Arm), it uses 64-bit
+multiplication and addition. (On x86-64, VIA's Nano 2000 series is the one
+known exception, according to [BearSSL's
+notes](https://www.bearssl.org/ctmul.html).)
 
-If the CPU has a constant-time 32x32->64 bit unsigned multiplication instruction
-and the compiler generates constant-time 64-bit addition (or fuses it into
-constant-time multiply-and-accumulate), the symbol `MUL64_IS_CONSTANT_TIME` can
-be defined by the user at compile-time to take advantage of these operations in
-order to improve performance and code size. Check the generated code for
-`u32_muladd64()` and any helper it calls before defining the symbol: there must
-be no secret-dependent branches or memory accesses, and the instructions must
-have operand-independent timing. (On Cortex-M and Cortex-A cores with GCC or
-Clang this is not necessary, since inline assembly is used instead.)
+On other platforms, if the CPU has a constant-time 32x32->64 bit unsigned
+multiplication instruction and the compiler generates constant-time 64-bit
+addition (or fuses it into constant-time multiply-and-accumulate), the symbol
+`MUL64_IS_CONSTANT_TIME` can be defined by the user at compile-time to take
+advantage of these operations in order to improve performance and code size.
+Check the generated code for `u32_muladd64()` and any helper it calls before
+defining the symbol: there must be no secret-dependent branches or memory
+accesses, and the instructions must have operand-independent timing. (On
+Cortex-M and Cortex-A cores with GCC or Clang this is not necessary, since
+inline assembly is used instead.)
 
 As a result, p384-m should be secure against the following classes of attackers:
 
@@ -334,8 +339,8 @@ pure-C versions, depending on whether `MUL64_IS_CONSTANT_TIME`.
 
 Tests are run on the following platforms:
 
-- `make` on x64 tests the pure-C version without `MUL64_IS_CONSTANT_TIME`
-  (with Clang).
+- `make` on x64 tests the pure-C version with `MUL64_IS_CONSTANT_TIME`, the
+  default there (with Clang).
 - `./consttime.sh` on x64 tests both pure-C versions (with Clang).
 - `./qemu-tests.sh` tests both assembly versions on emulated cores (with GCC
   and Clang): the version without DSP on Cortex-M0 and M3, and the version
@@ -469,7 +474,8 @@ in mind and makes a few assumptions about the platform:
 
 - The types `uint8_t`, `uint16_t`, `uint32_t` and `uint64_t` exist.
 - 32-bit unsigned addition and subtraction with carry are constant time.
-- 16x16->32-bit unsigned multiplication is available and constant time.
+- 16x16->32-bit unsigned multiplication is available and constant time
+  (32x32->64-bit on x86-64 and aarch64, see above).
 
 Also, on platforms on which 64-bit addition and subtraction with carry, or
 even 64x64->128-bit multiplication, are available, p384-m makes no use of
