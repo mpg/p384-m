@@ -80,6 +80,9 @@ HOST_COMMON="--std=c99 -Os $HOST_LD"
 # The test-only macro forcing the 16-bit add/sub fallback has the library's
 # prefix: define both spellings, so that the rename can be checked.
 NO_ADDSUB64='-DP256M_TEST_NO_UINT64_ADDSUB -DP384M_TEST_NO_UINT64_ADDSUB'
+# Revisions from before 64-bit multiplication was the default on the host
+# ignore this macro, and use 16x16-bit multiplications anyway.
+NO_MUL64='-DP384M_TEST_NO_MUL64'
 
 # name|compiler and flags|tool prefix
 CONFIGS="
@@ -90,10 +93,10 @@ clang-m0|$ARM_CLANG -mcpu=cortex-m0|arm-none-eabi-
 clang-m4|$ARM_CLANG -mcpu=cortex-m4|arm-none-eabi-
 clang-a7|$ARM_CLANG -mcpu=cortex-a7|arm-none-eabi-
 host-gcc|gcc $NO_LDP $HOST_COMMON|
-host-gcc-mul64|gcc $NO_LDP $HOST_COMMON -DMUL64_IS_CONSTANT_TIME|
+host-gcc-mul16|gcc $NO_LDP $HOST_COMMON $NO_MUL64|
 host-gcc-addsub16|gcc $NO_LDP $HOST_COMMON $NO_ADDSUB64|
 host-clang|clang $HOST_COMMON|
-host-clang-mul64|clang $HOST_COMMON -DMUL64_IS_CONSTANT_TIME|
+host-clang-mul16|clang $HOST_COMMON $NO_MUL64|
 host-clang-addsub16|clang $HOST_COMMON $NO_ADDSUB64|
 host-clang-ctvalgrind|clang $HOST_COMMON -DCT_VALGRIND|
 "

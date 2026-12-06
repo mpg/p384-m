@@ -278,6 +278,29 @@ static uint32_t uN_diff0(const uint32_t x[LIMBS])
 }
 
 /*
+ * Use 64-bit multiplication where it is known to be constant-time.
+ *
+ * Users can define MUL64_IS_CONSTANT_TIME themselves (see the README).
+ * Otherwise, define it on 64-bit architectures where 64-bit addition is native
+ * and 32 x 32 -> 64-bit multiplication is known to be constant-time:
+ * - x86-64: on all Intel and AMD cores, but not on VIA's Nano 2000 series,
+ *   according to https://www.bearssl.org/ctmul.html (2017);
+ * - aarch64: no known exception (Armv8.4's DIT, when enabled, guarantees it).
+ */
+#if !defined(MUL64_IS_CONSTANT_TIME) && \
+    (defined(__x86_64__) || defined(_M_X64) || \
+     defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC))
+#define MUL64_IS_CONSTANT_TIME
+#endif
+
+/* For testing only: force the 16 x 16 -> 32-bit multiplications in
+ * u32_muladd64(), so that they can be tested on hosts that would otherwise use
+ * 64-bit multiplication. */
+#if defined(P384M_TEST_NO_MUL64) && defined(MUL64_IS_CONSTANT_TIME)
+#undef MUL64_IS_CONSTANT_TIME
+#endif
+
+/*
  * 32 x 32 -> 64-bit multiply-and-accumulate
  *
  * in: x, y, z, t in [0, 2^32)
