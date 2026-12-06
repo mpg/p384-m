@@ -1528,10 +1528,12 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     uint32_t xr[LIMBS], k[LIMBS], t3[LIMBS], t4[LIMBS];
 
     /* 1. Set ephemeral keypair */
-    uint8_t *kb = (uint8_t *) t4;
-    /* kb will be erased by re-using t4 for dU - if we exit before that, we
-     * haven't read the private key yet so kb isn't sensitive yet */
-    ret = scalar_gen_with_pub(kb, k, xr, t3);   /* xr = x_coord(k * G) */
+    /* scalar_gen_with_pub() also outputs k as bytes, which we don't use:
+     * write them to t4. They'll be erased by re-using t4 for dU - if we exit
+     * before that, we haven't read the private key yet so they aren't
+     * sensitive yet */
+    uint8_t *kb_unused = (uint8_t *) t4;
+    ret = scalar_gen_with_pub(kb_unused, k, xr, t3); /* xr = x_coord(k * G) */
     if (ret != 0)
         return P384_RANDOM_FAILED;
     mN_prep(k, &p384_n);
