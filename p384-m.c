@@ -857,9 +857,11 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
 
     mN_set32(z, 1, mod);
 
-    unsigned i = 0;
-    uint32_t limb = mod->m[i] - 2;
-    while (1) {
+    for (unsigned i = 0; i < LIMBS; i++) {
+        uint32_t limb = mod->m[i];
+        if (i == 0)
+            limb -= 2;
+
         for (unsigned j = 0; j < 32; j++) {
             if ((limb & 1) != 0) {
                 mN_mul(z, z, bitval, mod);
@@ -867,12 +869,6 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
             mN_mul(bitval, bitval, bitval, mod);
             limb >>= 1;
         }
-
-        if (i == LIMBS - 1)
-            break;
-
-        i++;
-        limb = mod->m[i];
     }
 }
 
