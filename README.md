@@ -350,7 +350,10 @@ Tests are run on the following platforms:
 
 - `make` on x64 tests the pure-C version with `MUL64_IS_CONSTANT_TIME`, the
   default there (with Clang).
-- `./consttime.sh` on x64 tests both pure-C versions (with Clang).
+- `./consttime.sh` on x64 tests both pure-C versions (with Clang), and
+  `make fallbacks` runs the Wycheproof suite with the version without
+`MUL64_IS_CONSTANT_TIME` and with the 16-bit fallback for additions and
+subtractions.
 - `./qemu-tests.sh` tests both assembly versions on emulated cores (with GCC
   and Clang): the version without DSP on Cortex-M0 and M3, and the version
 with DSP on Cortex-M4 (bare-metal, with QEMU's semihosting) and Cortex-A7 (in

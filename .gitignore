@@ -4,6 +4,7 @@ test-closedbox
 test-data.h
 test-wycheproof
 test-wycheproof.h
+test-wycheproof-fallbacks
 *.o
 *.s
 *.dump

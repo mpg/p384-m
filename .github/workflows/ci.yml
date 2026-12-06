@@ -29,6 +29,8 @@ jobs:
             gcc-arm-none-eabi libnewlib-arm-none-eabi
       - name: make all (tests with ASan+UBSan, sizes.sh, stack.sh)
         run: make all
+      - name: Wycheproof tests with the 16x16 mul and 16-bit add/sub fallbacks
+        run: make fallbacks
       - name: deps.sh
         run: ./deps.sh
       - name: GCC warnings (-Wall -Wextra -pedantic) and open-box tests
