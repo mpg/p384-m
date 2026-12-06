@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Run both test suites on emulated Arm cores, to test the assembly versions of
+# Run the test suites on emulated Arm cores, to test the assembly versions of
 # u32_muladd64() (and the unrolled uNx_muladd() that comes with UMAAL), which
 # the host can't run:
 #
@@ -8,9 +8,12 @@
 # - Cortex-M4 (mps2-an386): the asm with UMAAL, bare-metal, Thumb-2;
 # - Cortex-A7 (Linux user mode), in Arm and Thumb state: the asm with UMAAL;
 #
-# each with GCC and Clang, at -Os. The M-profile builds are bare-metal, with
-# newlib's semihosting (rdimon) for stdio and the exit status, and
-# qemu-startup.c; the A-profile builds are static Linux executables.
+# each with GCC and Clang, at -Os. The Wycheproof suite is slow under QEMU
+# (several minutes per configuration), so it only runs in one configuration
+# per asm version (it doesn't fit in the micro:bit's flash anyway). The
+# M-profile builds are bare-metal, with newlib's semihosting (rdimon) for
+# stdio and the exit status, and qemu-startup.c; the A-profile builds are
+# static Linux executables.
 #
 # Needs: qemu-system-arm and qemu-arm, arm-none-eabi-gcc with newlib,
 # arm-linux-gnueabi-gcc, and clang.
@@ -35,7 +38,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 cd "$TOP"
-make -s test-data.h
+make -s test-data.h test-wycheproof.h
 
 GCC_WARN='-Wall -Wextra -pedantic -Werror'
 CLANG_WARN='-Weverything -Werror -Wno-declaration-after-statement -Wno-unsafe-buffer-usage'
@@ -173,7 +176,14 @@ while IFS='|' read -r NAME CC FLAGS RUNNER; do
     compile "$NAME" "$CC" "$FLAGS" "$RUNNER" test-openbox.c "$D/open.o"
     link "$FLAGS" "$RUNNER" "$D/closed" "$D/closed.o" "$D/lib.o"
     link "$FLAGS" "$RUNNER" "$D/open" "$D/open.o"
-    for T in closed open; do
+    TESTS="closed open"
+    case "$NAME" in
+        gcc-m3|clang-m4)
+            compile "$NAME" "$CC" "$FLAGS" "$RUNNER" test-wycheproof.c "$D/wp.o"
+            link "$FLAGS" "$RUNNER" "$D/wp" "$D/wp.o" "$D/lib.o"
+            TESTS="$TESTS wp" ;;
+    esac
+    for T in $TESTS; do
         if run "$RUNNER" "$D/$T" "$D/$T.log"; then
             echo "PASS: $NAME $T"
         else

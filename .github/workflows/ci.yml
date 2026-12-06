@@ -38,6 +38,8 @@ jobs:
           ./test-openbox-gcc
       - name: Self-test of the Python reference (ecc.py)
         run: python3 ecc.py
+      - name: Wycheproof vectors against the Python reference
+        run: python3 gen-wycheproof.py --check
 
   consttime:
     name: Constant-time checks (valgrind, MemSan)
