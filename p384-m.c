@@ -1056,13 +1056,9 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
 
     /* s = 4 * x * y^2 */
     mN_mul_p(u, y, y);          /* u := y^2 */
-    mN_add_p(u, u, u);          /* u := 2 * y^2 (used below) */
+    mN_add_p(u, u, u);          /* u := 2 * y^2, shared by s and u */
     mN_mul_p(s, x, u);          /* s := 2 * x * y^2 */
     mN_add_p(s, s, s);          /* s := 4 * x * y^2 */
-
-    /* u = 8 * y^4 (not named in the paper, first term of y3) */
-    mN_mul_p(u, u, u);          /* u := 4 * y^4 */
-    mN_add_p(u, u, u);          /* u := 8 * y^4 */
 
     /* x3 = m^2 - 2 * s */
     mN_mul_p(x, m, m);          /* x := m^2 */
@@ -1073,9 +1069,11 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
     mN_mul_p(z, y, z);          /* z := y * z */
     mN_add_p(z, z, z);          /* z := z3 */
 
-    /* y3 = m * (s - x3) - u */
+    /* y3 = m * (s - x3) - u, with u = 8 * y^4 (not named in the paper) */
     mN_sub_p(y, s, x);          /* y := s - x3 */
     mN_mul_p(y, y, m);          /* y := m * (s - x3) */
+    mN_mul_p(u, u, u);          /* u := (2 * y^2)^2 */
+    mN_add_p(u, u, u);          /* u := 8 * y^4 */
     mN_sub_p(y, y, u);          /* y := y3 */
 }
 
