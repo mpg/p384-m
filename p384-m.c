@@ -1625,23 +1625,25 @@ int p384_ecdsa_verify(const uint8_t sig[2 * BYTES],
     mN_mul(u2, u2, s, &p384_n);    /* u2 = r * s^-1 mod n */
     mN_done(u2, &p384_n);          /* u2 out of Montgomery domain */
 
-    /* 5. Compute R (and re-use (u1, u2) to store its coordinates */
-    uint32_t px[LIMBS], py[LIMBS];
-    ret = point_from_bytes(px, py, pub);
+    /* 5. Compute R (and re-use (u1, u2) to store its coordinates) */
+    uint32_t qx[LIMBS], qy[LIMBS];
+    ret = point_from_bytes(qx, qy, pub);
     if (ret != 0)
         return P384_INVALID_PUBKEY;
 
-    scalar_mult(e, s, px, py, u2);      /* (e, s) = R2 = u2 * Qu */
+    /* e and s are no longer needed: re-use them to store R2 */
+    scalar_mult(e, s, qx, qy, u2);      /* (e, s) = R2 = u2 * Qu */
 
     if (uN_diff0(u1) == 0) {
         /* u1 out of range for scalar_mult() - just skip it */
         uN_cmov(u1, e, 1);
         /* we don't care about the y coordinate */
     } else {
-        scalar_mult(px, py, p384_gx, p384_gy, u1); /* (px, py) = R1 = u1 * G */
+        /* Qu is no longer needed: re-use (qx, qy) to store R1 */
+        scalar_mult(qx, qy, p384_gx, p384_gy, u1); /* (qx, qy) = R1 = u1 * G */
 
         /* (u1, u2) = R = R1 + R2 */
-        point_add_or_double_leaky(u1, u2, px, py, e, s);
+        point_add_or_double_leaky(u1, u2, qx, qy, e, s);
         /* No need to check if R == 0 here: if that's the case, it will be
          * caught when comparing rx (which will be 0) to r (which isn't). */
     }
