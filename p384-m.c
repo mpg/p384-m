@@ -1592,7 +1592,7 @@ int p384_ecdsa_verify(const uint8_t sig[2 * BYTES],
                       const uint8_t *hash, size_t hlen)
 {
     /*
-     * Steps and notations from [SEC1] 4.1.3
+     * Steps and notations from [SEC1] 4.1.4
      *
      * Note: we're using public data only, so branches are OK
      */
