@@ -1349,6 +1349,12 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
     uN_cmov(rz, py_neg, is_nm2);
 
     point_to_affine(rx, ry, rz);
+
+    /* py_use reveals negate (the parity of s), the others are secret too */
+    zeroize(s_odd, sizeof s_odd);
+    zeroize(py_neg, sizeof py_neg);
+    zeroize(py_use, sizeof py_use);
+    zeroize(rz, sizeof rz);
 }
 
 /*
@@ -1467,6 +1473,8 @@ int p384_ecdh_shared_secret(uint8_t secret[BYTES],
 
 cleanup:
     zeroize(s, sizeof s);
+    zeroize(x, sizeof x);   /* x and y: the shared point */
+    zeroize(y, sizeof y);
     return ret;
 }
 
@@ -1548,13 +1556,13 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
 
     /* 1. Set ephemeral keypair */
     /* scalar_gen_with_pub() also outputs k as bytes, which we don't use:
-     * write them to t4. They'll be erased by re-using t4 for dU - if we exit
-     * before that, we haven't read the private key yet so they aren't
-     * sensitive yet */
+     * write them to t4, which is erased with k when returning */
     uint8_t *kb_unused = (uint8_t *) t4;
     ret = scalar_gen_with_pub(kb_unused, k, xr, t3); /* xr = x_coord(k * G) */
-    if (ret != 0)
-        return P384_RANDOM_FAILED;
+    if (ret != 0) {
+        ret = P384_RANDOM_FAILED;
+        goto cleanup;
+    }
     mN_prep(k, &p384_n);
 
     /* 2. Convert xr to an integer */
@@ -1564,8 +1572,10 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     ecdsa_mN_mod_n(xr);    /* xr = int(xr) mod n */
 
     /* xr is public data so it's OK to use a branch */
-    if (uN_diff0(xr) == 0)
-        return P384_RANDOM_FAILED;
+    if (uN_diff0(xr) == 0) {
+        ret = P384_RANDOM_FAILED;
+        goto cleanup;
+    }
 
     uN_to_bytes(sig, xr);
 
@@ -1578,29 +1588,34 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
 
     /* 6. Compute s = k^-1 * (e + r * dU) */
 
-    /* Note: dU will be erased by re-using t4 for the value of s (public) */
     ret = scalar_from_bytes(t4, priv);   /* t4 = dU (integer domain) */
     CT_UNPOISON(&ret, sizeof ret); /* Result of input validation */
-    if (ret != 0)
-        return P384_INVALID_PRIVKEY;
+    if (ret != 0) {
+        ret = P384_INVALID_PRIVKEY;
+        goto cleanup;
+    }
     mN_prep(t4, &p384_n);         /* t4 = dU (Montgomery domain) */
 
     mN_inv(k, k, &p384_n);        /* k^-1 */
     mN_mul(t4, xr, t4, &p384_n);  /* t4 = r * dU */
     mN_add(t4, t3, t4, &p384_n);  /* t4 = e + r * dU */
     mN_mul(t4, k, t4, &p384_n);   /* t4 = s = k^-1 * (e + r * dU) */
-    zeroize(k, sizeof k);
 
     /* 7. Output s (r already outputed at step 3) */
     CT_UNPOISON(t4, BYTES);
     if (uN_diff0(t4) == 0) {
         /* undo early output of r */
         uN_to_bytes(sig, t4);
-        return P384_RANDOM_FAILED;
+        ret = P384_RANDOM_FAILED;
+        goto cleanup;
     }
     mN_to_bytes(sig + BYTES, t4, &p384_n);
+    ret = P384_SUCCESS;
 
-    return P384_SUCCESS;
+cleanup:
+    zeroize(k, sizeof k);
+    zeroize(t4, sizeof t4);
+    return ret;
 }
 
 /*
