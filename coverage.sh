@@ -2,6 +2,9 @@
 
 # Measure code coverage with open/closed-box testing using gcov/lcov.
 #
+# The Wycheproof suite isn't run here: coverage is maximal without it, and
+# this shows it, so its vectors are never needed to reach a branch.
+#
 # Author: Manuel Pégourié-Gonnard.
 # SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 

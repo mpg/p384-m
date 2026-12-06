@@ -2,6 +2,8 @@ benchmark
 test-openbox
 test-closedbox
 test-data.h
+test-wycheproof
+test-wycheproof.h
 *.o
 *.s
 *.dump

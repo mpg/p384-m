@@ -6,7 +6,9 @@
 
 TESTOPEN=test-openbox
 TESTCLOSED=test-closedbox
+TESTWP=test-wycheproof
 TESTDATA=test-data.h
+TESTDATAWP=test-wycheproof.h
 TESTLIB=p384-native.o
 SRC=p384-m.c
 HDR=p384-m.h
@@ -15,14 +17,18 @@ CC=clang
 CFLAGS=--std=c99 -Werror -Weverything -Wno-declaration-after-statement -Wno-unsafe-buffer-usage -Os
 CFLAGS_SAN=-fsanitize=address -fsanitize=undefined
 
-runtest: $(TESTCLOSED) $(TESTOPEN)
+runtest: $(TESTCLOSED) $(TESTOPEN) $(TESTWP)
 	./$(TESTCLOSED)
 	./$(TESTOPEN)
+	./$(TESTWP)
 
 $(TESTLIB): $(SRC) $(HDR)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< -c -o $@
 
 $(TESTCLOSED): test-closedbox.c $(TESTLIB) $(TESTDATA) $(HDR)
+	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
+
+$(TESTWP): test-wycheproof.c $(TESTLIB) $(TESTDATAWP) $(HDR)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
 
 $(TESTOPEN): test-openbox.c $(TESTDATA) $(SRC)
@@ -33,12 +39,16 @@ $(TESTDATA): gen-test-data.py ecc.py $(SRC)
 	python3 $< --check-code $(SRC)
 	python3 $< > $@
 
+$(TESTDATAWP): gen-wycheproof.py ecc.py wycheproof/*.json
+	python3 $< > $@
+
 all: runtest
 	./sizes.sh
 	./stack.sh
 
 clean:
 	rm -f $(TESTCLOSED) $(TESTOPEN) $(TESTDATA)
+	rm -f $(TESTWP) $(TESTDATAWP)
 	rm -f *.s *.o *.dump *.sizes *.su *.dfinish
 	rm -f *.gcda *.gcno *.info *.html
 	rm -rf cov-closed cov-open
