@@ -1234,6 +1234,11 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * but with implicit recoding, and a different loop initialisation to
      * avoid feeding 0 to our addition formulas, as they don't support it,
      * plus a special case at the end for the same reason.
+     *
+     * R is computed in jacobian coordinates (rx:ry:rz), see the points
+     * section, and converted to affine coordinates at the end. In the
+     * comments, (x:y:z) is a point in jacobian coordinates, whatever
+     * expressions x, y and z are.
      */
     uint32_t s_odd[LIMBS], py_neg[LIMBS], py_use[LIMBS], rz[LIMBS];
 
@@ -1253,7 +1258,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
     uN_set32(py_use, 0);
     mN_sub_p(py_neg, py_use, py);
 
-    /* Initialize R = P' = (x:(-1)^negate * y:1) */
+    /* Initialize R = P' = (px : (-1)^negate * py : 1) */
     uN_cmov(rx, px, 1);
     uN_cmov(ry, py, 1);
     mN_set32(rz, 1, &p384_p);
@@ -1313,7 +1318,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
     uint32_t diff = uN_diff(s_odd, py_use);
     uint32_t is_nm2 = 1 - ((diff | -diff) >> 31);
 
-    /* (s_odd:py_use:py_neg) = -P' = (x:(-1)^(1-negate) * y:1) */
+    /* (s_odd:py_use:py_neg) = -P' = (px : (-1)^(1-negate) * py : 1) */
     uN_cmov(s_odd, px, 1);
     uN_cmov(py_use, py_neg, 1);
     uN_cmov(py_use, py, negate);
