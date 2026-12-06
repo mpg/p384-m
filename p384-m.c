@@ -937,6 +937,13 @@ static void mN_to_bytes(uint8_t p[BYTES],
  * coordinates. However we extend affine coordinates with the convention that
  * (0, 0) (which is normally not a point on the curve) is interpreted as 0.
  *
+ * In the comments of the functions that compute coordinates, names such as
+ * x or x1 refer to values: the coordinates of the input point, as they were
+ * on entry, or intermediate values from the formulas, as they define them.
+ * A comment "v := expr" next to an operation says that after it, the variable
+ * v holds the value expr. Variables are reused to save memory, so the
+ * variable x may hold something other than the value x.
+ *
  * References:
  * - [GECC]: Guide to Elliptic Curve Cryptography; Hankerson, Menezes,
  *   Vanstone; Springer, 2004.
@@ -1014,13 +1021,13 @@ static void point_to_affine(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     uint32_t t[LIMBS];
 
-    mN_inv(z, z, &p384_p);    /* z = z^-1 */
+    mN_inv(z, z, &p384_p);    /* z := z^-1 */
 
-    mN_mul_p(t, z, z);        /* t = z^-2 */
-    mN_mul_p(x, x, t);        /* x = x * z^-2 */
+    mN_mul_p(t, z, z);        /* t := z^-2 */
+    mN_mul_p(x, x, t);        /* x := x * z^-2 */
 
-    mN_mul_p(t, t, z);        /* t = z^-3 */
-    mN_mul_p(y, y, t);        /* y = y * z^-3 */
+    mN_mul_p(t, t, z);        /* t := z^-3 */
+    mN_mul_p(y, y, t);        /* y := y * z^-3 */
 }
 
 /*
@@ -1039,36 +1046,36 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
     uint32_t m[LIMBS], s[LIMBS], u[LIMBS];
 
     /* m = 3 * x^2 + a * z^4 = 3 * (x + z^2) * (x - z^2) */
-    mN_mul_p(s, z, z);
-    mN_add_p(m, x, s);
-    mN_sub_p(u, x, s);
-    mN_mul_p(s, m, u);
-    mN_add_p(m, s, s);
-    mN_add_p(m, m, s);
+    mN_mul_p(s, z, z);          /* s := z^2 */
+    mN_add_p(m, x, s);          /* m := x + z^2 */
+    mN_sub_p(u, x, s);          /* u := x - z^2 */
+    mN_mul_p(s, m, u);          /* s := (x + z^2) * (x - z^2) */
+    mN_add_p(m, s, s);          /* m := 2 * (x + z^2) * (x - z^2) */
+    mN_add_p(m, m, s);          /* m := 3 * (x + z^2) * (x - z^2) */
 
     /* s = 4 * x * y^2 */
-    mN_mul_p(u, y, y);
-    mN_add_p(u, u, u); /* u = 2 * y^2 (used below) */
-    mN_mul_p(s, x, u);
-    mN_add_p(s, s, s);
+    mN_mul_p(u, y, y);          /* u := y^2 */
+    mN_add_p(u, u, u);          /* u := 2 * y^2 (used below) */
+    mN_mul_p(s, x, u);          /* s := 2 * x * y^2 */
+    mN_add_p(s, s, s);          /* s := 4 * x * y^2 */
 
     /* u = 8 * y^4 (not named in the paper, first term of y3) */
-    mN_mul_p(u, u, u);
-    mN_add_p(u, u, u);
+    mN_mul_p(u, u, u);          /* u := 4 * y^4 */
+    mN_add_p(u, u, u);          /* u := 8 * y^4 */
 
     /* x3 = t = m^2 - 2 * s */
-    mN_mul_p(x, m, m);
-    mN_sub_p(x, x, s);
-    mN_sub_p(x, x, s);
+    mN_mul_p(x, m, m);          /* x := m^2 */
+    mN_sub_p(x, x, s);          /* x := m^2 - s */
+    mN_sub_p(x, x, s);          /* x := x3 */
 
     /* z3 = 2 * y * z */
-    mN_mul_p(z, y, z);
-    mN_add_p(z, z, z);
+    mN_mul_p(z, y, z);          /* z := y * z */
+    mN_add_p(z, z, z);          /* z := z3 */
 
     /* y3 = -u + m * (s - t) */
-    mN_sub_p(y, s, x);
-    mN_mul_p(y, y, m);
-    mN_sub_p(y, y, u);
+    mN_sub_p(y, s, x);          /* y := s - t */
+    mN_mul_p(y, y, m);          /* y := m * (s - t) */
+    mN_sub_p(y, y, u);          /* y := y3 */
 }
 
 /*
@@ -1090,41 +1097,38 @@ static void point_add(uint32_t x1[LIMBS], uint32_t y1[LIMBS],
 
     /* u1 = x1 and s1 = y1 (no computations) */
 
-    /* t1 = u2 = x2 z1^2 */
-    mN_mul_p(t1, z1, z1);
-    mN_mul_p(t2, t1, z1);
-    mN_mul_p(t1, t1, x2);
+    /* u2 = x2 z1^2 */
+    mN_mul_p(t1, z1, z1);       /* t1 := z1^2 */
+    mN_mul_p(t2, t1, z1);       /* t2 := z1^3 */
+    mN_mul_p(t1, t1, x2);       /* t1 := u2 */
 
-    /* t2 = s2 = y2 z1^3 */
-    mN_mul_p(t2, t2, y2);
+    /* s2 = y2 z1^3 */
+    mN_mul_p(t2, t2, y2);       /* t2 := s2 */
 
-    /* t1 = h = u2 - u1 */
-    mN_sub_p(t1, t1, x1); /* t1 = x2 * z1^2 - x1 */
+    /* h = u2 - u1 */
+    mN_sub_p(t1, t1, x1);       /* t1 := h */
 
-    /* t2 = r = s2 - s1 */
-    mN_sub_p(t2, t2, y1);
+    /* r = s2 - s1 */
+    mN_sub_p(t2, t2, y1);       /* t2 := r */
 
     /* z3 = z1 * h */
-    mN_mul_p(z1, z1, t1);
+    mN_mul_p(z1, z1, t1);       /* z1 := z3 */
 
-    /* t1 = h^3 */
-    mN_mul_p(t3, t1, t1);
-    mN_mul_p(t1, t3, t1);
-
-    /* t3 = x1 * h^2 */
-    mN_mul_p(t3, t3, x1);
+    mN_mul_p(t3, t1, t1);       /* t3 := h^2 */
+    mN_mul_p(t1, t3, t1);       /* t1 := h^3 */
+    mN_mul_p(t3, t3, x1);       /* t3 := x1 * h^2 */
 
     /* x3 = r^2 - 2 * x1 * h^2 - h^3 */
-    mN_mul_p(x1, t2, t2);
-    mN_sub_p(x1, x1, t3);
-    mN_sub_p(x1, x1, t3);
-    mN_sub_p(x1, x1, t1);
+    mN_mul_p(x1, t2, t2);       /* x1 := r^2 */
+    mN_sub_p(x1, x1, t3);       /* x1 := r^2 - x1 * h^2 */
+    mN_sub_p(x1, x1, t3);       /* x1 := r^2 - 2 * x1 * h^2 */
+    mN_sub_p(x1, x1, t1);       /* x1 := x3 */
 
     /* y3 = r * (x1 * h^2 - x3) - y1 h^3 */
-    mN_sub_p(t3, t3, x1);
-    mN_mul_p(t3, t3, t2);
-    mN_mul_p(t1, t1, y1);
-    mN_sub_p(y1, t3, t1);
+    mN_sub_p(t3, t3, x1);       /* t3 := x1 * h^2 - x3 */
+    mN_mul_p(t3, t3, t2);       /* t3 := r * (x1 * h^2 - x3) */
+    mN_mul_p(t1, t1, y1);       /* t1 := y1 h^3 */
+    mN_sub_p(y1, t3, t1);       /* y1 := y3 */
 }
 
 /*
