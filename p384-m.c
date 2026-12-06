@@ -623,7 +623,8 @@ mN_mod;
  */
 
 /*
- * Data for Montgomery operations modulo the curve's p
+ * Data for Montgomery operations modulo the curve's p: the order of the field
+ * GF(p) over which the curve is defined
  */
 static const mN_mod p384_p = {
     {   /* the curve's p */
@@ -640,7 +641,8 @@ static const mN_mod p384_p = {
 };
 
 /*
- * Data for Montgomery operations modulo the curve's n
+ * Data for Montgomery operations modulo the curve's n: the order of the base
+ * point G, and of the curve itself (see the assumptions above)
  */
 static const mN_mod p384_n = {
     {   /* the curve's n */
