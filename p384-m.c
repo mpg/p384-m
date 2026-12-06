@@ -1041,7 +1041,8 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     /*
      * This is formula 6 from [CMO98], cited as complete in [RCB15] (table 1).
-     * Notations as in the paper, except u added and t omitted (it's x3).
+     * Notations as in the paper, except u added and t written x3 (they're
+     * equal).
      */
     uint32_t m[LIMBS], s[LIMBS], u[LIMBS];
 
@@ -1063,7 +1064,7 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
     mN_mul_p(u, u, u);          /* u := 4 * y^4 */
     mN_add_p(u, u, u);          /* u := 8 * y^4 */
 
-    /* x3 = t = m^2 - 2 * s */
+    /* x3 = m^2 - 2 * s */
     mN_mul_p(x, m, m);          /* x := m^2 */
     mN_sub_p(x, x, s);          /* x := m^2 - s */
     mN_sub_p(x, x, s);          /* x := x3 */
@@ -1072,9 +1073,9 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
     mN_mul_p(z, y, z);          /* z := y * z */
     mN_add_p(z, z, z);          /* z := z3 */
 
-    /* y3 = -u + m * (s - t) */
-    mN_sub_p(y, s, x);          /* y := s - t */
-    mN_mul_p(y, y, m);          /* y := m * (s - t) */
+    /* y3 = m * (s - x3) - u */
+    mN_sub_p(y, s, x);          /* y := s - x3 */
+    mN_mul_p(y, y, m);          /* y := m * (s - x3) */
     mN_sub_p(y, y, u);          /* y := y3 */
 }
 
