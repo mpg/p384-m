@@ -168,7 +168,7 @@ static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  * ret: c = (x + y) div 2^BITS
  * That is, z + c * 2^BITS = x + y (and c is either 0 or 1)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static uint32_t uN_add(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -215,7 +215,7 @@ static uint32_t u32_subc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
  * ret: c = 0 if x >= y, 1 otherwise
  * That is, z = c * 2^BITS + x - y
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static uint32_t uN_sub(uint32_t z[LIMBS],
                        const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -236,7 +236,7 @@ static uint32_t uN_sub(uint32_t z[LIMBS],
  *     c in [0, 1]
  * out: z = x if c == 1, z unchanged otherwise
  *
- * Note: as a memory area, z must be either equal to x, or not overlap.
+ * Note: as a memory area, z must either be equal to x, or not overlap.
  */
 static void uN_cmov(uint32_t z[LIMBS], const uint32_t x[LIMBS], uint32_t c)
 {
@@ -288,11 +288,11 @@ static uint32_t uN_diff0(const uint32_t x[LIMBS])
  * Note: this function has two pure-C implementations (depending on whether
  * MUL64_IS_CONSTANT_TIME), and possibly optimised asm implementations.
  * Start with the potential asm definitions, and use the C definition only if
- * we no have no asm for the current toolchain & CPU.
+ * we have no asm for the current toolchain & CPU.
  */
 static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t);
 
-/* This macro is used to mark whether an asm implentation is found */
+/* This macro is used to mark whether an asm implementation is found */
 #undef MULADD64_ASM
 /* This macro is used to mark whether the implementation has a small
  * code size (ie, it can be inlined even in an unrolled loop) */
@@ -464,7 +464,7 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
  * ret: c     = (z_in + x * y) div 2^(BITS+32)
  * That is, z_out + c * 2^(BITS+32) = z_in + x * y
  *
- * Note: as a memory area, z must be either equal to y, or not overlap.
+ * Note: as a memory area, z must either be equal to y, or not overlap.
  *
  * This is a helper for Montgomery multiplication.
  */
@@ -663,7 +663,7 @@ static const mN_mod p384_n = {
  *     mod must point to a valid mN_mod structure
  * out: z = (x + y) mod m, in [0, m)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_add(uint32_t z[LIMBS],
                    const uint32_t x[LIMBS], const uint32_t y[LIMBS],
@@ -685,7 +685,7 @@ static void mN_add(uint32_t z[LIMBS],
  * in: x, y in [0, p)
  * out: z = (x + y) mod p, in [0, p)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_add_p(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -700,7 +700,7 @@ static void mN_add_p(uint32_t z[LIMBS],
  *     mod must point to a valid mN_mod structure
  * out: z = (x - y) mod m, in [0, m)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_sub(uint32_t z[LIMBS],
                    const uint32_t x[LIMBS], const uint32_t y[LIMBS],
@@ -719,9 +719,9 @@ static void mN_sub(uint32_t z[LIMBS],
  * Modular subtraction mod p
  *
  * in: x, y in [0, p)
- * out: z = (x + y) mod p, in [0, p)
+ * out: z = (x - y) mod p, in [0, p)
  *
- * Note: as a memory area, z must be either equal to x or y, or not overlap.
+ * Note: as a memory area, z must either be equal to x or y, or not overlap.
  */
 static void mN_sub_p(uint32_t z[LIMBS],
                      const uint32_t x[LIMBS], const uint32_t y[LIMBS])
@@ -1032,7 +1032,7 @@ static void point_double(uint32_t x[LIMBS], uint32_t y[LIMBS],
 {
     /*
      * This is formula 6 from [CMO98], cited as complete in [RCB15] (table 1).
-     * Notations as in the paper, except u added and t ommited (it's x3).
+     * Notations as in the paper, except u added and t omitted (it's x3).
      */
     uint32_t m[LIMBS], s[LIMBS], u[LIMBS];
 
@@ -1258,7 +1258,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * Let k = BITS - 1. For any odd number s_odd = bk ... b1 1, we have
      *      s_odd = 2^k + 2^(k-1) sbit(bk) + ... + 2 sbit(b2) + sbit(b1)
      * writing
-     *      sbit(b) = 2 * b - 1 = b ? 1 : -1
+     *      sbit(b) = 2 * b - 1 = (b ? 1 : -1)
      *
      * Use that to compute s_odd * P' by repeating R = 2 * R +- P':
      *      s_odd * P' = 2 * ( ... (2 * P' + sbit(bk) P') ... ) + sbit(b1) P'
@@ -1466,13 +1466,14 @@ static void ecdsa_mN_mod_n(uint32_t x[LIMBS])
 /*
  * Import integer mod n (Montgomery domain) from hash
  *
- * in: h = h0, ..., h_hlen
+ * in: h = h0, ..., h(hlen-1)
  *     hlen the length of h in bytes
- * out: z = (h0 * 2^l-8 + ... + h_l) * 2^BITS mod n
+ * out: z = (h0 * 2^(8l-8) + ... + h(l-1)) * 2^BITS mod n
  *      with l = min(BYTES, hlen)
  *
- * Note: in [SEC1] this is step 5 of 4.1.3 (sign) or step 3 or 4.1.4 (verify),
- * with obvious simplications since n's bit-length is a multiple of 8.
+ * Note: in [SEC1] this is step 5 of 4.1.3 (sign) or step 3 of 4.1.4 (verify),
+ * followed in either case by a reduction modulo n, with obvious
+ * simplifications since n's bit-length is a multiple of 8.
  */
 static void ecdsa_mN_from_hash(uint32_t z[LIMBS],
                                const uint8_t *h, size_t hlen)
@@ -1519,7 +1520,7 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     /* 1. Set ephemeral keypair */
     uint8_t *kb = (uint8_t *) t4;
     /* kb will be erased by re-using t4 for dU - if we exit before that, we
-     * haven't read the private key yet so we kb isn't sensitive yet */
+     * haven't read the private key yet so kb isn't sensitive yet */
     ret = scalar_gen_with_pub(kb, k, xr, t3);   /* xr = x_coord(k * G) */
     if (ret != 0)
         return P384_RANDOM_FAILED;
@@ -1630,7 +1631,7 @@ int p384_ecdsa_verify(const uint8_t sig[2 * BYTES],
         /* (u1, u2) = R = R1 + R2 */
         point_add_or_double_leaky(u1, u2, px, py, e, s);
         /* No need to check if R == 0 here: if that's the case, it will be
-         * caught when comparating rx (which will be 0) to r (which isn't). */
+         * caught when comparing rx (which will be 0) to r (which isn't). */
     }
 
     /* 6. Convert xR to an integer */
