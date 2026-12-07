@@ -18,6 +18,11 @@ CC=clang
 CFLAGS=--std=c99 -Werror -Weverything -Wno-declaration-after-statement -Wno-unsafe-buffer-usage -Os
 CFLAGS_SAN=-fsanitize=address -fsanitize=undefined
 
+# What every test binary depends on besides its own sources. The Makefile is
+# there for the flags; flags given on the command line aren't tracked, so
+# 'make clean' after changing them.
+TESTDEPS=$(HDR) test-common.h Makefile
+
 # If a recipe fails, remove its target: otherwise a generator that fails
 # would leave a partial header, newer than its sources, that make would use.
 .DELETE_ON_ERROR:
@@ -27,16 +32,16 @@ runtest: $(TESTCLOSED) $(TESTOPEN) $(TESTWP)
 	./$(TESTOPEN)
 	./$(TESTWP)
 
-$(TESTLIB): $(SRC) $(HDR)
+$(TESTLIB): $(SRC) $(HDR) Makefile
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< -c -o $@
 
-$(TESTCLOSED): test-closedbox.c $(TESTLIB) $(TESTDATA) $(HDR)
+$(TESTCLOSED): test-closedbox.c $(TESTLIB) $(TESTDATA) $(TESTDEPS)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
 
-$(TESTWP): test-wycheproof.c $(TESTLIB) $(TESTDATAWP) $(HDR)
+$(TESTWP): test-wycheproof.c $(TESTLIB) $(TESTDATAWP) $(TESTDEPS)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
 
-$(TESTOPEN): test-openbox.c $(TESTDATA) $(SRC)
+$(TESTOPEN): test-openbox.c $(TESTDATA) $(SRC) $(TESTDEPS)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< -o $@
 
 # Also check that the curve's constants in the code match the generator's.
@@ -56,7 +61,7 @@ FALLBACKS=-DP384M_TEST_NO_MUL64 -DP384M_TEST_NO_UINT64_ADDSUB
 fallbacks: $(TESTWPFB)
 	./$(TESTWPFB)
 
-$(TESTWPFB): test-wycheproof.c $(SRC) $(TESTDATAWP) $(HDR)
+$(TESTWPFB): test-wycheproof.c $(SRC) $(TESTDATAWP) $(TESTDEPS)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $(FALLBACKS) $< $(SRC) -o $@
 
 all: runtest
