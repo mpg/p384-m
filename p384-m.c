@@ -893,6 +893,9 @@ static void mN_inv(uint32_t z[LIMBS], const uint32_t x[LIMBS],
             limb >>= 1;
         }
     }
+
+    /* bitval = x^(2^BITS): for m = n that gives the ECDSA nonce up to sign */
+    zeroize(bitval, sizeof bitval);
 }
 
 /*
@@ -1047,6 +1050,8 @@ static void point_to_affine(uint32_t x[LIMBS], uint32_t y[LIMBS],
 
     mN_mul_p(t, t, z);        /* t := z^-3 */
     mN_mul_p(y, y, t);        /* y := y * z^-3 */
+
+    zeroize(t, sizeof t);
 }
 
 /*

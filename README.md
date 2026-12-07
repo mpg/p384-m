@@ -138,9 +138,9 @@ Compiled with
 with `-mthumb -Os -fno-tree-loop-distribute-patterns`, here are samples of
 code sizes reached on selected cores:
 
-- Cortex-M0: 3216 bytes
-- Cortex-M4: 3228 bytes
-- Cortex-A7: 3236 bytes
+- Cortex-M0: 3228 bytes
+- Cortex-M4: 3244 bytes
+- Cortex-A7: 3248 bytes
 
 Clang was also tried but tends to generate larger code (by about 12% with
 Clang 18). For details, see `sizes.sh`.
