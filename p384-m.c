@@ -154,7 +154,7 @@ static uint32_t u32_addc(uint32_t x, uint32_t y, uint32_t *z, uint32_t carry)
     /* 32-bit platform where the compiler is unlikely to generate constant-time
      * code for 64-bit addition: use 16-bit operations instead. */
     uint32_t lo = (x & 0xffff) + (y & 0xffff) + carry;
-    uint32_t hi = (x >> 16) + (y >> 16) + (lo >> 16);
+    uint32_t hi = (x >> 16) + (y >> 16) + (lo >> 17);
     *z = (lo & 0xffff) | ((hi & 0xffff) << 16);
     return (hi >> 16);
 #endif
