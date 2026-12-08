@@ -24,3 +24,6 @@ genhtml --branch-coverage closed.info -o cov-closed
 genhtml --branch-coverage open.info -o cov-open
 
 # Leaving outputs for inspection. They're removed by 'make clean'.
+
+# Deliberate failure to test the CI.
+false
