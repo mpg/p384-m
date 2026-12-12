@@ -747,6 +747,15 @@ static void assert_ecdsa_sign(void)
     assert(ret == 0);
     assert(nb_drawn == 3 * BYTES);
 
+    /* invalid private key (checked after r is computed): r erased from sig */
+    memset(sig, 42, sizeof sig);
+    fix_rng(k256a, BYTES, 0);
+    ret = p384_ecdsa_sign(sig, priv_bad_0, h256a, sizeof h256a);
+    assert(ret == P384_INVALID_PRIVKEY);
+    for (unsigned i = 0; i < BYTES; i++) {
+        assert(sig[i] == 0 && sig[i + BYTES] == 42);
+    }
+
     /* crafted hash value to reach s == 0 */
     memset(sig, 42, sizeof sig);
     fix_rng(k256a, BYTES, 0);

@@ -1610,8 +1610,6 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     /* 7. Output s (r already output at step 3) */
     CT_UNPOISON(t4, BYTES);
     if (uN_diff0(t4) == 0) {
-        /* undo early output of r */
-        uN_to_bytes(sig, t4);
         ret = P384_RANDOM_FAILED;
         goto cleanup;
     }
@@ -1619,6 +1617,9 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     ret = P384_SUCCESS;
 
 cleanup:
+    /* on error, don't leave r (written at step 3) in sig */
+    if (ret != P384_SUCCESS)
+        zeroize(sig, BYTES);
     zeroize(k, sizeof k);
     zeroize(t4, sizeof t4);
     return ret;

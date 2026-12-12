@@ -139,7 +139,7 @@ Compiled with
 with `-mthumb -Os -fno-tree-loop-distribute-patterns`, here are samples of
 code sizes reached on selected cores:
 
-- Cortex-M0: 3228 bytes
+- Cortex-M0: 3224 bytes
 - Cortex-M4: 3244 bytes
 - Cortex-A7: 3248 bytes
 
