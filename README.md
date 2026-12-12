@@ -490,6 +490,7 @@ While p384-m is standard C99, it is written with constrained 32-bit platforms
 in mind and makes a few assumptions about the platform:
 
 - The types `uint8_t`, `uint16_t`, `uint32_t` and `uint64_t` exist.
+- `int` is at least 32 bits wide (`p384-m.c` checks it at compile time).
 - 32-bit unsigned addition and subtraction with carry are constant time.
 - 16x16->32-bit and 32x32->32-bit (low half) unsigned multiplications are
   available and constant time (also 32x32->64-bit on x86-64 and aarch64, see

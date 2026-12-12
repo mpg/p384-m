@@ -7,6 +7,18 @@
 
 #include "p384-m.h"
 
+#include <limits.h>
+
+/*
+ * p384-m is written for platforms where int is at least 32 bits wide, and
+ * hasn't been reviewed for narrower ones: there, integer promotions and
+ * conversions to int behave differently (a uint32_t converted to int loses
+ * its upper bits, for example). Refuse to build rather than risk it.
+ */
+#if INT_MAX < 0x7fffffff
+#error "p384-m requires int to be at least 32 bits wide"
+#endif
+
 /*
  * Zeroize memory - this should not be optimized away
  */
