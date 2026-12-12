@@ -91,8 +91,9 @@ In addition to avoiding branches and memory accesses depending on secret data,
 p384-m also avoids instructions (or library functions) whose execution time
 depends on the value of operands on cores of interest. Namely, it never uses
 integer division, and for multiplication by default it only uses 16x16->32 bit
-unsigned multiplication, except where 32x32->64 bit multiplication is known to
-be constant-time: on x86-64 and aarch64 (64-bit Arm), it uses 64-bit
+and 32x32->32 bit (keeping only the low 32 bits of the product) unsigned
+multiplication, except where 32x32->64 bit multiplication is known to be
+constant-time: on x86-64 and aarch64 (64-bit Arm), it uses 64-bit
 multiplication and addition. (On x86-64, VIA's Nano 2000 series is the one
 known exception, according to [BearSSL's
 notes](https://www.bearssl.org/ctmul.html).)
@@ -487,8 +488,9 @@ in mind and makes a few assumptions about the platform:
 
 - The types `uint8_t`, `uint16_t`, `uint32_t` and `uint64_t` exist.
 - 32-bit unsigned addition and subtraction with carry are constant time.
-- 16x16->32-bit unsigned multiplication is available and constant time
-  (32x32->64-bit on x86-64 and aarch64, see above).
+- 16x16->32-bit and 32x32->32-bit (low half) unsigned multiplications are
+  available and constant time (also 32x32->64-bit on x86-64 and aarch64, see
+  above).
 
 Also, on platforms on which 64-bit addition and subtraction with carry, or
 even 64x64->128-bit multiplication, are available, p384-m makes no use of

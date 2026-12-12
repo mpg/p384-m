@@ -40,7 +40,7 @@ p384-m: minimal ECDH/ECDSA on NIST P-384 for constrained 32-bit targets, in one 
 
 ## Invariants to preserve
 
-- No branches and no memory accesses that depend on secret data, even indirectly. No division, and no variable-time multiplication: by default only 16x16→32, unless asm or `MUL64_IS_CONSTANT_TIME` is in use (the latter by default only on the allow-list). Mark secrets with the CT macros near the top of `p384-m.c` so `consttime.sh` checks them.
+- No branches and no memory accesses that depend on secret data, even indirectly. No division, and no variable-time multiplication: by default only 16x16→32 and 32x32→32 (low half, for `u` in `mN_mul()`), unless asm or `MUL64_IS_CONSTANT_TIME` is in use (the latter by default only on the allow-list). Mark secrets with the CT macros near the top of `p384-m.c` so `consttime.sh` checks them.
 - Every public function fully validates its inputs, and every point that gets deserialized is checked to be on the curve.
 - Secrets are zeroized on the stack before returning. No heap, no libc or runtime-library calls.
 - The code must build warning-free with `clang -Weverything` (minus `-Wno-declaration-after-statement -Wno-unsafe-buffer-usage`) and `gcc -Wall -Wextra -pedantic`, as C99.

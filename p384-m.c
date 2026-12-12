@@ -779,7 +779,8 @@ static void mN_mul(uint32_t z[LIMBS],
     }
 
     for (unsigned i = 0; i < LIMBS; i++) {
-        /* the "mod 2^32" is implicit from the type */
+        /* the "mod 2^32" is implicit from the type; 32x32->32-bit
+         * multiplications (low half only), constant-time on cores of interest */
         uint32_t u = (a[0] + x[i] * y[0]) * m_prime;
 
         /* a = (a + x[i] * y + u * m) div b */
