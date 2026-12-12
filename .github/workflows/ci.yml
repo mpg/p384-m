@@ -27,19 +27,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             make python3 gcc libc6-dev clang libclang-rt-18-dev \
             gcc-arm-none-eabi libnewlib-arm-none-eabi
-      - name: make all (tests with ASan+UBSan, sizes.sh, stack.sh)
+      - name: make all (tests with ASan+UBSan, GCC warnings, sizes.sh, stack.sh)
         run: make all
       - name: Wycheproof tests with the 16x16 mul and 16-bit add/sub fallbacks
         run: make fallbacks
       - name: deps.sh
         run: ./deps.sh
-      - name: GCC warnings (-Wall -Wextra -pedantic -Wconversion) and open-box tests
-        run: |
-          gcc --std=c99 -Wall -Wextra -pedantic -Wconversion -Werror -Os -c p384-m.c -o gcc.o
-          gcc --std=c99 -Wall -Wextra -pedantic -Wconversion -Werror -Os \
-              -DP384M_TEST_NO_MUL64 -DP384M_TEST_NO_UINT64_ADDSUB -c p384-m.c -o gcc-fallbacks.o
-          gcc --std=c99 -Wall -Wextra -pedantic -Wconversion -Werror -Os test-openbox.c -o test-openbox-gcc
-          ./test-openbox-gcc
       - name: Self-test of the Python reference (ecc.py)
         run: python3 ecc.py
       - name: Wycheproof vectors against the Python reference

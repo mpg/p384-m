@@ -5,6 +5,7 @@ test-data.h
 test-wycheproof
 test-wycheproof.h
 test-wycheproof-fallbacks
+test-openbox-gcc
 *.o
 *.s
 *.dump
