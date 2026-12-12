@@ -33,10 +33,12 @@ jobs:
         run: make fallbacks
       - name: deps.sh
         run: ./deps.sh
-      - name: GCC warnings (-Wall -Wextra -pedantic) and open-box tests
+      - name: GCC warnings (-Wall -Wextra -pedantic -Wconversion) and open-box tests
         run: |
-          gcc --std=c99 -Wall -Wextra -pedantic -Werror -Os -c p384-m.c -o gcc.o
-          gcc --std=c99 -Wall -Wextra -pedantic -Werror -Os test-openbox.c -o test-openbox-gcc
+          gcc --std=c99 -Wall -Wextra -pedantic -Wconversion -Werror -Os -c p384-m.c -o gcc.o
+          gcc --std=c99 -Wall -Wextra -pedantic -Wconversion -Werror -Os \
+              -DP384M_TEST_NO_MUL64 -DP384M_TEST_NO_UINT64_ADDSUB -c p384-m.c -o gcc-fallbacks.o
+          gcc --std=c99 -Wall -Wextra -pedantic -Wconversion -Werror -Os test-openbox.c -o test-openbox-gcc
           ./test-openbox-gcc
       - name: Self-test of the Python reference (ecc.py)
         run: python3 ecc.py
