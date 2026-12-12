@@ -156,7 +156,10 @@ Arm-GCC toolchain with the `deps.sh` script. Note: recent versions of GCC turn
 some loops into calls to `memset()`, `memcpy()` or `memmove()`, even with
 `-Os`; to avoid that, compile with `-fno-tree-loop-distribute-patterns` (which
 the figures above use). Otherwise, those functions need to be provided (as
-GCC requires anyway of freestanding environments). Clang doesn't need this.
+GCC requires anyway of freestanding environments). Clang does the same at
+`-Os`, `-O2` and `-O3` (on Arm, it calls `__aeabi_memcpy()` and similar), but
+not at `-Oz` (which `sizes.sh` uses); to avoid it, compile with
+`-ffreestanding` or `-fno-builtin`.
 
 **What's excluded:**
 
