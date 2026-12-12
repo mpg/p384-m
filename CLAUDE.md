@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-p384-m: minimal ECDH/ECDSA on NIST P-384 for constrained 32-bit targets, in one C99 file (`p384-m.c` + `p384-m.h`). It's a port of p256-m (P-256), from p256-m's commit tagged `p256-m-base`; the history before that is p256-m's, and the README's "Lineage" section says how the port was done. Priorities, in order: **correctness & security, then code size & RAM, then speed**. A change that adds code size or stack for a small speedup usually goes against the project's goals; check `sizes.sh`/`stack.sh` before and after a change. The README quotes code size, stack and LOC figures (LOC: `cloc p384-m.c p384-m.h`); keep them in sync when they change.
+p384-m: minimal ECDH/ECDSA on NIST P-384 for 32-bit (and 64-bit) constrained targets, in one C99 file (`p384-m.c` + `p384-m.h`). It's a port of p256-m (P-256), from p256-m's commit tagged `p256-m-base`; the history before that is p256-m's, and the README's "Lineage" section says how the port was done. Priorities, in order: **correctness & security, then code size & RAM, then speed**. A change that adds code size or stack for a small speedup usually goes against the project's goals; check `sizes.sh`/`stack.sh` before and after a change. The README quotes code size, stack and LOC figures (LOC: `cloc p384-m.c p384-m.h`); keep them in sync when they change.
 
 ## Commands
 

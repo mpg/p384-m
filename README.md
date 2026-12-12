@@ -1,6 +1,7 @@
 p384-m is a minimalistic implementation of ECDH and ECDSA on NIST P-384,
-especially suited to constrained 32-bit environments. It's written in standard
-C, with optional bits of assembly for Arm Cortex-M and Cortex-A CPUs.
+especially suited to 32-bit (and 64-bit) constrained environments. It's
+written in standard C, with optional bits of assembly for Arm Cortex-M and
+Cortex-A CPUs.
 
 It is a port of [p256-m](https://github.com/mpg/p256-m), which does the same
 for P-256: see [Lineage](#lineage).
@@ -486,8 +487,8 @@ wouldn't apply and an EdDSA API would look pretty different.
 
 ## Notes about other platforms
 
-While p384-m is standard C99, it is written with constrained 32-bit platforms
-in mind and makes a few assumptions about the platform:
+While p384-m is standard C99, it is written primarily with constrained 32-bit
+(or 64-bit) platforms in mind and makes a few assumptions about the platform:
 
 - The types `uint8_t`, `uint16_t`, `uint32_t` and `uint64_t` exist.
 - `int` is at least 32 bits wide (`p384-m.c` checks it at compile time).
@@ -496,9 +497,11 @@ in mind and makes a few assumptions about the platform:
   available and constant time (also 32x32->64-bit on x86-64 and aarch64, see
   above).
 
-Also, on platforms on which 64-bit addition and subtraction with carry, or
-even 64x64->128-bit multiplication, are available, p384-m makes no use of
-them, though they could significantly improve performance.
+Constrained 64-bit platforms are part of the target audience too, but p384-m
+doesn't take full advantage of them: it works with 32-bit limbs, so where
+64-bit addition and subtraction with carry, or even 64x64->128-bit
+multiplication, are available, p384-m makes no use of them, though they could
+significantly improve performance.
 
 This could be improved by replacing uses of arrays of `uint32_t` with a
 defined type throughout the internal APIs, and then on 64-bit platforms define
