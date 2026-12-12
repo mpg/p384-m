@@ -59,7 +59,7 @@ on P-384... See `coverage.sh`.
 **Code quality:**
 
 - The code is standard C99; it builds without warnings with `clang
-  -Weverything` and `gcc -Wall -Wextra -pedantic`.
+  -Weverything` and `gcc -Wall -Wextra -pedantic -Wconversion`.
 - The code is small and well documented, including internal APIs: with the
   header file, it's less than 800 lines of code, and more lines of comments
 than of code.
