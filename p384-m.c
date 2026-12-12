@@ -1228,7 +1228,9 @@ static int point_from_bytes(uint32_t x[LIMBS], uint32_t y[LIMBS],
     if (ret != 0)
         return ret;
 
-    return (int) point_check(x, y);
+    /* return 0 or 1: converting a uint32_t above INT_MAX to int is
+     * implementation-defined */
+    return point_check(x, y) != 0;
 }
 
 /*
