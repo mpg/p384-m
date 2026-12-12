@@ -366,7 +366,7 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
  *      x = xh:xl = 2^16 * xh + xl
  *      y = yh:yl = 2^16 * yh + yl
  * and computes their product as:
- *      x*y = xl*yl + 2**16 (xh*yl + yl*yh) + 2**32 xh*yh
+ *      x*y = xl*yl + 2**16 (xh*yl + xl*yh) + 2**32 xh*yh
  * then adds z and t to the result.
  */
 static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
@@ -448,7 +448,7 @@ static uint64_t u32_muladd64(uint32_t x, uint32_t y, uint32_t z, uint32_t t)
     const uint16_t xh = x >> 16;
     const uint16_t yh = y >> 16;
 
-    /* x*y = xl*yl + 2**16 (xh*yl + yl*yh) + 2**32 xh*yh
+    /* x*y = xl*yl + 2**16 (xh*yl + xl*yh) + 2**32 xh*yh
      *     = lo    + 2**16 (m1    + m2   ) + 2**32 hi    */
     const uint32_t lo = (uint32_t) xl * yl;
     const uint32_t m1 = (uint32_t) xh * yl;
@@ -925,7 +925,7 @@ static int mN_from_bytes(uint32_t z[LIMBS],
 /*
  * Export modular integer from Montgomery domain to bytes
  *
- * in: z in [0, 2^BITS)
+ * in: z in [0, m)
  *     mod must point to a valid mN_mod structure
  * out: p = p0, ..., p(BYTES-1) such that
  *      z = (p0 * 2^(BITS-8) + ... + p(BYTES-1)) * 2^BITS mod m
@@ -1032,7 +1032,7 @@ static uint32_t point_check(const uint32_t x[LIMBS], const uint32_t y[LIMBS])
 /*
  * In-place jacobian to affine coordinate conversion
  *
- * in: (x:y:z) must be on the curve (coordinates in Montegomery domain)
+ * in: (x:y:z) must be on the curve (coordinates in Montgomery domain)
  * out: x_out = x_in / z_in^2   (Montgomery domain)
  *      y_out = y_in / z_in^3   (Montgomery domain)
  *      z_out unspecified, must be disregarded
@@ -1305,7 +1305,7 @@ static void scalar_mult(uint32_t rx[LIMBS], uint32_t ry[LIMBS],
      * where the sum has k + 1 - i terms.
      *
      * When updating R we need to make sure the input to point_add() is
-     * neither 0 not +-P'. Since that input is 2 s_i P', it is sufficient to
+     * neither 0 nor +-P'. Since that input is 2 s_i P', it is sufficient to
      * see that 1 < 2 s_i < n-1. The lower bound is obvious since s_i is a
      * positive integer, and for the upper bound we distinguish three cases.
      *
@@ -1416,7 +1416,7 @@ static int scalar_gen_with_pub(uint8_t sbytes[BYTES], uint32_t s[LIMBS],
     }
     while (ret != 0);
 
-    /* compute and ouput the associated public key */
+    /* compute and output the associated public key */
     scalar_mult(x, y, p384_gx, p384_gy, s);
 
     /* the associated public key is not a secret */
@@ -1607,7 +1607,7 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     mN_add(t4, t3, t4, &p384_n);  /* t4 = e + r * dU */
     mN_mul(t4, k, t4, &p384_n);   /* t4 = s = k^-1 * (e + r * dU) */
 
-    /* 7. Output s (r already outputed at step 3) */
+    /* 7. Output s (r already output at step 3) */
     CT_UNPOISON(t4, BYTES);
     if (uN_diff0(t4) == 0) {
         /* undo early output of r */
