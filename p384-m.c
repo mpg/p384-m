@@ -1591,11 +1591,14 @@ int p384_ecdsa_sign(uint8_t sig[2 * BYTES], const uint8_t priv[BYTES],
     /* 3. Reduce xr mod n (extra: output it while at it) */
     ecdsa_mN_mod_n(xr);    /* xr = int(xr) mod n */
 
-    /* xr is public data so it's OK to use a branch */
+    /* xr is public data so it's OK to use a branch.
+     * xr == 0 can't be tested: that would take finding k with x(kG) = 0 mod n,
+     * hence the exclusion from coverage.sh's check. LCOV_EXCL_START */
     if (uN_diff0(xr) == 0) {
         ret = P384_RANDOM_FAILED;
         goto cleanup;
     }
+    /* LCOV_EXCL_STOP */
 
     uN_to_bytes(sig, xr);
 

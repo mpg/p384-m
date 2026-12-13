@@ -1,6 +1,6 @@
 # Usage:
 # - 'make' runs the test suites on the host
-# - 'make fallbacks' runs the Wycheproof suite with the pure-C fallbacks
+# - 'make fallbacks' runs the correctness suites with the pure-C fallbacks
 # - 'make gcc' checks GCC's warnings and runs the open-box suite built with GCC
 # - 'make all' also runs 'make gcc' and prints code size and stack usage (main
 #   development target); it leaves a variety of dumps around for inspection
@@ -8,6 +8,7 @@
 
 TESTOPEN=test-openbox
 TESTCLOSED=test-closedbox
+TESTPATHS=test-paths
 TESTWP=test-wycheproof
 TESTDATA=test-data.h
 TESTDATAWP=test-wycheproof.h
@@ -28,7 +29,8 @@ TESTDEPS=$(HDR) test-common.h Makefile
 # would leave a partial header, newer than its sources, that make would use.
 .DELETE_ON_ERROR:
 
-runtest: $(TESTCLOSED) $(TESTOPEN) $(TESTWP)
+runtest: $(TESTCLOSED) $(TESTOPEN) $(TESTWP) $(TESTPATHS)
+	./$(TESTPATHS)
 	./$(TESTCLOSED)
 	./$(TESTOPEN)
 	./$(TESTWP)
@@ -37,6 +39,9 @@ $(TESTLIB): $(SRC) $(HDR) Makefile
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< -c -o $@
 
 $(TESTCLOSED): test-closedbox.c $(TESTLIB) $(TESTDATA) $(TESTDEPS)
+	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
+
+$(TESTPATHS): test-paths.c $(TESTLIB) $(TESTDATA) $(TESTDEPS)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
 
 $(TESTWP): test-wycheproof.c $(TESTLIB) $(TESTDATAWP) $(TESTDEPS)
@@ -53,14 +58,23 @@ $(TESTDATA): gen-test-data.py ecc.py $(SRC)
 $(TESTDATAWP): gen-wycheproof.py ecc.py wycheproof/*.json
 	python3 $< > $@
 
-# The Wycheproof suite with the 16x16 multiplication and 16-bit add/sub
-# fallbacks forced, as the host doesn't use them by default (consttime.sh
-# also runs the other suites with them).
+# The correctness suites with the 16x16 multiplication and 16-bit add/sub
+# fallbacks forced, as the host doesn't use them by default.
+TESTCLOSEDFB=test-closedbox-fallbacks
+TESTOPENFB=test-openbox-fallbacks
 TESTWPFB=test-wycheproof-fallbacks
 FALLBACKS=-DP384M_TEST_NO_MUL64 -DP384M_TEST_NO_UINT64_ADDSUB
 
-fallbacks: $(TESTWPFB)
+fallbacks: $(TESTCLOSEDFB) $(TESTOPENFB) $(TESTWPFB)
+	./$(TESTCLOSEDFB)
+	./$(TESTOPENFB)
 	./$(TESTWPFB)
+
+$(TESTCLOSEDFB): test-closedbox.c $(SRC) $(TESTDATA) $(TESTDEPS)
+	$(CC) $(CFLAGS) $(CFLAGS_SAN) $(FALLBACKS) $< $(SRC) -o $@
+
+$(TESTOPENFB): test-openbox.c $(SRC) $(TESTDATA) $(TESTDEPS)
+	$(CC) $(CFLAGS) $(CFLAGS_SAN) $(FALLBACKS) $< -o $@
 
 $(TESTWPFB): test-wycheproof.c $(SRC) $(TESTDATAWP) $(TESTDEPS)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $(FALLBACKS) $< $(SRC) -o $@
@@ -91,10 +105,11 @@ all: runtest gcc
 	./stack.sh
 
 clean:
-	rm -f $(TESTCLOSED) $(TESTOPEN) $(TESTDATA)
-	rm -f $(TESTWP) $(TESTDATAWP) $(TESTWPFB) $(TESTOPENGCC)
+	rm -f $(TESTCLOSED) $(TESTOPEN) $(TESTPATHS) $(TESTDATA)
+	rm -f $(TESTWP) $(TESTDATAWP) $(TESTOPENGCC)
+	rm -f $(TESTCLOSEDFB) $(TESTOPENFB) $(TESTWPFB)
 	rm -f *.s *.o *.dump *.sizes *.su *.dfinish
 	rm -f *.gcda *.gcno *.info *.html
-	rm -rf cov-closed cov-open
+	rm -rf cov-paths
 
 .PHONY: runtest clean all fallbacks gcc

@@ -1,10 +1,13 @@
 benchmark
 test-openbox
 test-closedbox
+test-paths
 test-data.h
 test-wycheproof
 test-wycheproof.h
 test-wycheproof-fallbacks
+test-closedbox-fallbacks
+test-openbox-fallbacks
 test-openbox-gcc
 *.o
 *.s
@@ -16,5 +19,4 @@ linked.elf
 *.gcda
 *.gcno
 *.info
-cov-closed/
-cov-open/
+cov-paths/

@@ -29,7 +29,7 @@ jobs:
             gcc-arm-none-eabi libnewlib-arm-none-eabi
       - name: make all (tests with ASan+UBSan, GCC warnings, sizes.sh, stack.sh)
         run: make all
-      - name: Wycheproof tests with the 16x16 mul and 16-bit add/sub fallbacks
+      - name: Tests with the 16x16 mul and 16-bit add/sub fallbacks
         run: make fallbacks
       - name: deps.sh
         run: ./deps.sh
@@ -79,8 +79,7 @@ jobs:
       - name: coverage.sh
         run: ./coverage.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: coverage
-          path: |
-            cov-closed/
-            cov-open/
+          path: cov-paths/

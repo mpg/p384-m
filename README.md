@@ -46,14 +46,16 @@ _Contents of this Readme:_
   NIST, and against Project Wycheproof's ECDSA and ECDH vectors for P-384.
 - In addition, crafted inputs are used for negative testing and to reach
   corner cases.
-- Three test suites are provided: two for closed-box testing (using only the
-  public API; one of them runs the Wycheproof vectors), one for open-box
+- Three test suites check correctness: two for closed-box testing (using only
+  the public API; one of them runs the Wycheproof vectors), one for open-box
 testing (for unit-testing internal functions, and reaching more error cases by
 exploiting knowledge of how the RNG is used).
-- The resulting branch coverage is maximal: closed-box testing reaches all
-  branches except four; three of them are reached by open-box testing using a
-rigged RNG; the last branch could only be reached by computing a discrete log
-on P-384... See `coverage.sh`.
+- A fourth one, `test-paths.c`, is a minimal path-covering suite for the
+  constant-time checks (see Security below): it uses only the public API, with
+a rigged RNG.
+- The path-covering suite reaches every function, line and branch, except one
+  branch that could only be reached by computing a discrete log on P-384...
+`coverage.sh` checks this.
 - Testing also uses dynamic analysis: valgrind, ASan, MemSan, UBSan.
 
 **Code quality:**
@@ -86,7 +88,9 @@ properties:
 - it has no memory access depending (even indirectly) on secret data.
 
 These properties are checked using valgrind and MemSan with the ideas
-behind [ctgrind](https://github.com/agl/ctgrind), see `consttime.sh`.
+behind [ctgrind](https://github.com/agl/ctgrind), see `consttime.sh`. As these
+tools check every instruction that is reached with secret data, whatever its
+value, they only need to reach every path, which the path-covering suite does.
 
 In addition to avoiding branches and memory accesses depending on secret data,
 p384-m also avoids instructions (or library functions) whose execution time
@@ -355,10 +359,9 @@ Tests are run on the following platforms:
 
 - `make` on x64 tests the pure-C version with `MUL64_IS_CONSTANT_TIME`, the
   default there (with Clang).
-- `./consttime.sh` on x64 tests both pure-C versions (with Clang), and
-  `make fallbacks` runs the Wycheproof suite with the version without
-`MUL64_IS_CONSTANT_TIME` and with the 16-bit fallback for additions and
-subtractions.
+- `make fallbacks` on x64 runs the correctness suites with the version without
+  `MUL64_IS_CONSTANT_TIME` and with the 16-bit fallback for additions and
+subtractions, and `./consttime.sh` checks both pure-C versions (with Clang).
 - `./qemu-tests.sh` tests both assembly versions on emulated cores (with GCC
   and Clang): the version without DSP on Cortex-M0 and M3, and the version
 with DSP on Cortex-M4 (bare-metal, with QEMU's semihosting) and Cortex-A7 (in
