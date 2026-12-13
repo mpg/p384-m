@@ -53,10 +53,9 @@ exploiting knowledge of how the RNG is used).
 - A fourth one, `test-paths.c`, is a minimal path-covering suite for the
   constant-time checks (see Security below): it uses only the public API, with
 a rigged RNG.
-- The resulting branch coverage is maximal: closed-box testing reaches all
-  branches except four; three of them are reached by open-box testing using a
-rigged RNG; the last branch could only be reached by computing a discrete log
-on P-384... See `coverage.sh`.
+- The path-covering suite reaches every function, line and branch, except one
+  branch that could only be reached by computing a discrete log on P-384...
+`coverage.sh` checks this.
 - Testing also uses dynamic analysis: valgrind, ASan, MemSan, UBSan.
 
 **Code quality:**

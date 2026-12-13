@@ -17,5 +17,4 @@ linked.elf
 *.gcda
 *.gcno
 *.info
-cov-closed/
-cov-open/
+cov-paths/

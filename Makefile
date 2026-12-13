@@ -100,6 +100,6 @@ clean:
 	rm -f $(TESTWP) $(TESTDATAWP) $(TESTWPFB) $(TESTOPENGCC)
 	rm -f *.s *.o *.dump *.sizes *.su *.dfinish
 	rm -f *.gcda *.gcno *.info *.html
-	rm -rf cov-closed cov-open
+	rm -rf cov-paths
 
 .PHONY: runtest clean all fallbacks gcc
