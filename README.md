@@ -46,10 +46,13 @@ _Contents of this Readme:_
   NIST, and against Project Wycheproof's ECDSA and ECDH vectors for P-384.
 - In addition, crafted inputs are used for negative testing and to reach
   corner cases.
-- Three test suites are provided: two for closed-box testing (using only the
-  public API; one of them runs the Wycheproof vectors), one for open-box
+- Three test suites check correctness: two for closed-box testing (using only
+  the public API; one of them runs the Wycheproof vectors), one for open-box
 testing (for unit-testing internal functions, and reaching more error cases by
 exploiting knowledge of how the RNG is used).
+- A fourth one, `test-paths.c`, is a minimal path-covering suite for the
+  constant-time checks (see Security below): it uses only the public API, with
+a rigged RNG.
 - The resulting branch coverage is maximal: closed-box testing reaches all
   branches except four; three of them are reached by open-box testing using a
 rigged RNG; the last branch could only be reached by computing a discrete log

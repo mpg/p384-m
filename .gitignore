@@ -1,6 +1,7 @@
 benchmark
 test-openbox
 test-closedbox
+test-paths
 test-data.h
 test-wycheproof
 test-wycheproof.h

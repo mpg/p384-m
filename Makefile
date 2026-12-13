@@ -8,6 +8,7 @@
 
 TESTOPEN=test-openbox
 TESTCLOSED=test-closedbox
+TESTPATHS=test-paths
 TESTWP=test-wycheproof
 TESTDATA=test-data.h
 TESTDATAWP=test-wycheproof.h
@@ -28,7 +29,8 @@ TESTDEPS=$(HDR) test-common.h Makefile
 # would leave a partial header, newer than its sources, that make would use.
 .DELETE_ON_ERROR:
 
-runtest: $(TESTCLOSED) $(TESTOPEN) $(TESTWP)
+runtest: $(TESTCLOSED) $(TESTOPEN) $(TESTWP) $(TESTPATHS)
+	./$(TESTPATHS)
 	./$(TESTCLOSED)
 	./$(TESTOPEN)
 	./$(TESTWP)
@@ -37,6 +39,9 @@ $(TESTLIB): $(SRC) $(HDR) Makefile
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< -c -o $@
 
 $(TESTCLOSED): test-closedbox.c $(TESTLIB) $(TESTDATA) $(TESTDEPS)
+	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
+
+$(TESTPATHS): test-paths.c $(TESTLIB) $(TESTDATA) $(TESTDEPS)
 	$(CC) $(CFLAGS) $(CFLAGS_SAN) $< $(TESTLIB) -o $@
 
 $(TESTWP): test-wycheproof.c $(TESTLIB) $(TESTDATAWP) $(TESTDEPS)
@@ -91,7 +96,7 @@ all: runtest gcc
 	./stack.sh
 
 clean:
-	rm -f $(TESTCLOSED) $(TESTOPEN) $(TESTDATA)
+	rm -f $(TESTCLOSED) $(TESTOPEN) $(TESTPATHS) $(TESTDATA)
 	rm -f $(TESTWP) $(TESTDATAWP) $(TESTWPFB) $(TESTOPENGCC)
 	rm -f *.s *.o *.dump *.sizes *.su *.dfinish
 	rm -f *.gcda *.gcno *.info *.html

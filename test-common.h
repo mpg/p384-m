@@ -1,5 +1,5 @@
 /*
- * Common macros for both test-closedbox.c and test-openbox.c.
+ * Common macros for the test suites (test-*.c).
  *
  * Author: Manuel Pégourié-Gonnard.
  * SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
