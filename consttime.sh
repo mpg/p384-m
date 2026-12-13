@@ -2,6 +2,12 @@
 
 # Check constant-time behaviour using MemSan and Valgrind.
 #
+# Only the path-covering suite (test-paths.c) is run: these tools check each
+# instruction reached with secret data, whatever its value, and in
+# constant-time code which instructions are reached depends only on public
+# data. So reaching every path once is enough, and coverage.sh checks that
+# this suite does.
+#
 # Author: Manuel Pégourié-Gonnard.
 # SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-or-later
 
@@ -21,13 +27,13 @@ make clean
 
 # Since Clang 16, MemSan also reports passing poisoned values to functions,
 # which is not a problem for constant-time code: only check actual uses.
-make CFLAGS_SAN="-DCT_MEMSAN -fsanitize=memory -fno-sanitize-memory-param-retval -g3 -O2 $ADDSUB $MUL16"
+make CFLAGS_SAN="-DCT_MEMSAN -fsanitize=memory -fno-sanitize-memory-param-retval -g3 -O2 $ADDSUB $MUL16" test-paths
+./test-paths
 make clean
 
 # valgrind is slow: only check the default 64-bit multiplication
-make CFLAGS_SAN="-D CT_VALGRIND -g3 -O2 $ADDSUB" test-closedbox test-openbox
-valgrind --track-origins=yes --error-exitcode=1 ./test-closedbox
-valgrind --track-origins=yes --error-exitcode=1 ./test-openbox
+make CFLAGS_SAN="-D CT_VALGRIND -g3 -O2 $ADDSUB" test-paths
+valgrind --track-origins=yes --error-exitcode=1 ./test-paths
 make clean
 
 done

@@ -88,7 +88,9 @@ properties:
 - it has no memory access depending (even indirectly) on secret data.
 
 These properties are checked using valgrind and MemSan with the ideas
-behind [ctgrind](https://github.com/agl/ctgrind), see `consttime.sh`.
+behind [ctgrind](https://github.com/agl/ctgrind), see `consttime.sh`. As these
+tools check every instruction that is reached with secret data, whatever its
+value, they only need to reach every path, which the path-covering suite does.
 
 In addition to avoiding branches and memory accesses depending on secret data,
 p384-m also avoids instructions (or library functions) whose execution time
